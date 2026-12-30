@@ -1,0 +1,100 @@
+"""Self-contained operator evidence. Local images are embedded, no external fetches."""
+
+from base64 import b64encode
+from html import escape
+import cv2
+from pathlib import Path
+from .engine import Config
+from .pipeline import annotate, frames, read
+
+
+def report(data, source, path):
+    s = data["summary"]
+    cfg = Config(**data["config"])
+    rows = data["frames"]
+    focus = max(rows, key=lambda f: (f["queue"], f["visible"]))
+    if cfg.id == "door" and cfg.synthetic:
+        focus = min(rows, key=lambda f: abs(f["t"] - 6.9))
+    im = next(im for t, im, *_ in frames(source) if t >= focus["t"])
+    jpeg = cv2.imencode(
+        ".jpg", annotate(im, focus, cfg), [cv2.IMWRITE_JPEG_QUALITY, 88]
+    )[1]
+    photo = b64encode(jpeg).decode()
+    name = escape(cfg.name)
+    tag = "Synthetic footage" if cfg.synthetic else "Local recording"
+    duration = s["duration"]
+    peak = s["peak"]
+    description = (
+        f"The zone first reached {peak} at {s['peak_t']:.1f} s."
+        if peak
+        else "No stable presence detected in the zone."
+    )
+    occupancy = s["occupancy"] if s["occupancy"] is not None else "Unknown"
+    audit = s.get("audit", [])
+    total = sum(x["count"] == x["predicted"] for x in audit)
+    checks = " · ".join(
+        f"{r['t']:.1f}s &nbsp; {r['count']} / {r['predicted']}" for r in audit
+    )
+    audit_text = (
+        f"AI-assisted visual checks agreed with the zone count at {total} of {len(audit)} times. Visual / measured"
+        if audit
+        else "No reference labels supplied. Sample both quiet and busy periods and compare against the source before relying on the totals."
+    )
+    comp = s.get("comparison", {})
+    evidence = (
+        f"Renderer reference · {comp['tp']} of {comp['ref_entries'] + comp['ref_exits']} passages matched by direction within 1 s. Zone mean absolute error {comp['mae']:.3f} people across {comp['samples']} frames."
+        if comp
+        else "No independent crossing labels. Accuracy remains unverified."
+    )
+    note = (
+        "Review the overlap at 6.7 s. Move the line away from the door frame and compare on another shift."
+        if cfg.id == "door" and cfg.synthetic
+        else "Check zone edges against the busiest interval. Exclude passersby and confirm the hold time before staffing decisions."
+    )
+    timeline = (
+        "".join(
+            f"<tr><td>{e['t']:.2f} s</td><td>{escape(e['kind'].title())}</td><td>{e['track'] or '—'}</td><td>{escape(e['detail'])}</td></tr>"
+            for e in data["events"][:10]
+        )
+        or '<tr><td colspan="4">No events in the observed interval.</td></tr>'
+    )
+    coords = " ".join(
+        f"{round(650 * f['t'] / duration, 2)},{70 - 60 * f['queue'] / max(peak, 1):.1f}"
+        for f in rows
+    )
+    # Break chart lines at gaps so a missing interval never looks observed.
+    series = []
+    for i in sorted(set(f["epoch"] for f in rows)):
+        points = " ".join(x for x, f in zip(coords.split(), rows) if f["epoch"] == i)
+        series.append(
+            f'<polyline points="{points}" stroke="#147660" fill="none" stroke-width="3"/>'
+        )
+    path.write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{name} · Camera report</title><style>
+*{{box-sizing:border-box}}body{{margin:0 auto;background:#eaf2f2;color:#081f27;font:15px/1.45 Arial,sans-serif;max-width:810px}}section{{padding:42px 48px;background:white;margin-bottom:15px}}header,footer,.row{{display:flex;justify-content:space-between;align-items:center;gap:10px}}header{{border-bottom:2px solid #12624c;padding-bottom:12px}}header b{{font-size:20px}}small,footer{{color:#456269;font-size:12px}}h1{{font-size:34px;line-height:1.12;letter-spacing:-1px;margin:26px 0 8px;overflow-wrap:anywhere}}h2{{font-size:18px;margin:20px 0 5px}}p{{margin:6px 0 12px}}.row{{background:#081f27;color:white;border-radius:12px;padding:16px 22px;margin:20px 0;flex-wrap:wrap}}strong{{display:block;font-size:28px;color:#7bebc6}}img{{width:100%;display:block;border-radius:10px;max-height:375px;object-fit:contain;background:#081f27}}table{{width:100%;border-collapse:collapse;font-size:13px;text-align:left}}th,td{{padding:8px 5px;border-bottom:1px solid #d3e1df}}th{{color:#216754}}aside{{background:#e5f9f3;padding:14px 18px;margin:18px 0;border-left:3px solid #168064}}footer{{margin-top:24px;border-top:1px solid #bdd2d2;padding-top:10px}}svg{{width:100%;background:#f2f7f7}}@page{{size:A4;margin:0}}@media print{{body{{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}}section{{break-after:page;margin:0}}section:last-child{{break-after:auto}}}}@media screen and (max-width:600px){{section{{padding:18px}}.row div{{width:42%}}h1{{font-size:26px}}td{{overflow-wrap:anywhere}}}}
+</style><section><header><b>StoreFlow</b><span>{tag} &nbsp; / &nbsp; Operator report</span></header>
+<h1>{name}</h1><small>Run {escape(data["id"])} &nbsp; · &nbsp; 0–{duration:.1f} s &nbsp; · &nbsp; {s["frames"]} frames</small>
+<div class="row"><div>Entries<strong>{s["entries"]}</strong></div><div>Exits<strong>{s["exits"]}</strong></div><div>Zone peak<strong>{peak}</strong></div><div>Alerts<strong>{len(s["alerts"])}</strong></div></div>
+<img src="data:image/jpeg;base64,{photo}" alt="Tracked camera evidence"><small>Evidence at {focus["t"]:.1f} s &nbsp; · &nbsp; Temporary IDs and direction of entry</small>
+<h2>When did the area fill up?</h2><p>{description} The count stayed at or above {cfg.threshold} for {s["above"]:.1f} s in total. Alerts require {cfg.hold:g} consecutive seconds.</p>
+<svg viewBox="0 0 650 80" role="img" aria-label="Zone count over time">{"".join(series)}</svg>
+<footer><span>0 s &nbsp; / &nbsp; Zone count · people</span><span>{duration:.1f} s &nbsp; · &nbsp; 01 / 02</span></footer></section>
+<section><header><b>StoreFlow</b><span>{tag} &nbsp; / &nbsp; Count review</span></header>
+<h1>What needs review?</h1><p>{s["reviews"]} review flags · {s["missing_s"]:.2f} s of detected gaps · End occupancy {occupancy}</p>
+<table><tr><th>Time</th><th>Event</th><th>ID</th><th>Evidence</th></tr>{timeline}</table>
+<small>First {min(10, len(data["events"]))} of {len(data["events"])} events. The full CSV includes clip times.</small>
+<h2>Count check</h2><p>{evidence}</p><p>{audit_text}</p><small>{checks}</small>
+<aside><b>Next test</b><br>{note}</aside>
+<h2>Camera and method</h2><p>{data["width"]} × {data["height"]} · {data["fps"]:.2f} fps average · YOLOX-Tiny on CPU · Association IoU {cfg.iou:g}. Confirm after {cfg.confirm} sightings. Zone entry / exit persistence {cfg.enter_s:g} / {cfg.exit_s:g} s.</p>
+<p>Crossings are passages, including repeat visits. Counts in the marked area measure presence, not waiting time. A gap invalidates occupancy. Occlusion, poor light and blind spots can hide movement.</p>
+<footer><span>Observed {s["observed_s"]:.1f} s between frames · {tag}</span><span>02 / 02</span></footer></section></html>""")
+
+
+if __name__ == "__main__":
+    for name in ("door", "queue"):
+        root = Path("web/sample")
+        report(
+            read(root / f"{name}.json"),
+            root / f"{name}.mp4",
+            root / f"{name}-report.html",
+        )
