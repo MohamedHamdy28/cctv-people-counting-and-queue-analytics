@@ -127,10 +127,26 @@ def annotate(bgr, frame, cfg):
     def xy(p):
         return round(p[0] * w), round(p[1] * h)
 
+    occupied = []
+
     def text(label, p, fg=WHITE):
         size = max(0.46, w / 1750)
         tw, th = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, size, 1)[0]
         x, y = max(0, min(w - tw - 12, p[0])), max(th + 10, p[1])
+        for offset in (0, -1, -2, -3, 1, 2, 3):
+            bottom = y + offset * (th + 15)
+            if bottom < th + 10 or bottom >= h:
+                continue
+            if all(
+                right < x
+                or x + tw + 12 < left
+                or bottom + 2 < top
+                or bottom - th - 9 > base
+                for left, top, right, base in occupied
+            ):
+                y = bottom
+                break
+        occupied.append((x, y - th - 9, x + tw + 12, y + 2))
         cv2.rectangle(im, (x, y - th - 9), (x + tw + 12, y + 2), NAVY, -1)
         cv2.putText(im, label, (x + 6, y - 4), 0, size, fg, 1, cv2.LINE_AA)
 
@@ -152,7 +168,6 @@ def annotate(bgr, frame, cfg):
         p = xy(box[:2])
         cv2.rectangle(im, p, xy(box[2:]), NAVY, 4)
         cv2.rectangle(im, p, xy(box[2:]), MINT, 2)
-        text(f"#{tr['id']}  {tr['score']:.0%}", p, MINT)
         cv2.circle(
             im,
             xy(((box[0] + box[2]) / 2, box[1] + cfg.anchor * (box[3] - box[1]))),
@@ -160,6 +175,8 @@ def annotate(bgr, frame, cfg):
             MINT,
             -1,
         )
+    for tr in frame["tracks"]:
+        text(f"#{tr['id']}  {tr['score']:.0%}", xy(tr["box"][:2]), MINT)
     text(
         f"{frame['t']:05.1f}s    IN {frame['entries']}    OUT {frame['exits']}    ZONE {frame['queue']}"
         + ("   ALERT" if frame["alert"] else ""),

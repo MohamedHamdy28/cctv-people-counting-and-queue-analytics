@@ -41,7 +41,7 @@ def report(data, source, path):
         "ai-assisted": "AI-assisted visual",
     }[s.get("reference_source", "ai-assisted")]
     audit_text = (
-        f"{origin} checks agreed with the zone count at {total} of {len(audit)} times. Reference / measured (first 12)"
+        f"{origin} checks agreed with the zone count at {total} of {len(audit)} times. Reference / measured"
         if audit
         else "No reference labels supplied. Sample both quiet and busy periods and compare against the source before relying on the totals."
     )
