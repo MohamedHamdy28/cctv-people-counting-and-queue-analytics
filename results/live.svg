@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="340" viewBox="0 0 980 340">
+<rect width="980" height="340" fill="#081F27" rx="14"/>
+<g font-family="Arial,sans-serif">
+<text x="34.0" y="42" font-size="24" fill="#FFFFFF">When the entrance went offline</text>
+<text x="34.0" y="72" font-size="15" fill="#BDD2D2">Processed frames per second  /  simulated RTSP feed  /  synthetic footage</text>
+<rect x="309.7" y="86" width="443.1" height="145" fill="#542F35"/>
+<text x="329.7" y="126" font-size="18" fill="#FFA599">No door evidence for 11.42 seconds</text>
+<text x="34.0" y="135" font-size="18" fill="#FFFFFF">Entrance</text>
+<rect x="156.0" y="96.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="169.4" y="144" font-size="14" fill="#081F27">4</text>
+<rect x="194.8" y="96.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="208.2" y="144" font-size="14" fill="#081F27">4</text>
+<rect x="233.6" y="96.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="247.0" y="144" font-size="14" fill="#081F27">4</text>
+<rect x="272.4" y="96.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="285.8" y="144" font-size="14" fill="#081F27">4</text>
+<rect x="311.2" y="136.5" width="34.8" height="13.5" rx="2" fill="#7BEBC6"/>
+<text x="324.6" y="132" font-size="14" fill="#FFFFFF">1</text>
+<rect x="350.0" y="150.0" width="34.8" height="0.0" rx="2" fill="#7BEBC6"/>
+<rect x="388.8" y="150.0" width="34.8" height="0.0" rx="2" fill="#7BEBC6"/>
+<rect x="427.6" y="150.0" width="34.8" height="0.0" rx="2" fill="#7BEBC6"/>
+<rect x="466.4" y="150.0" width="34.8" height="0.0" rx="2" fill="#7BEBC6"/>
+<rect x="505.2" y="150.0" width="34.8" height="0.0" rx="2" fill="#7BEBC6"/>
+<rect x="544.0" y="150.0" width="34.8" height="0.0" rx="2" fill="#7BEBC6"/>
+<rect x="582.8" y="150.0" width="34.8" height="0.0" rx="2" fill="#7BEBC6"/>
+<rect x="621.6" y="150.0" width="34.8" height="0.0" rx="2" fill="#7BEBC6"/>
+<rect x="660.4" y="150.0" width="34.8" height="0.0" rx="2" fill="#7BEBC6"/>
+<rect x="699.2" y="150.0" width="34.8" height="0.0" rx="2" fill="#7BEBC6"/>
+<rect x="738.0" y="109.5" width="34.8" height="40.5" rx="2" fill="#7BEBC6"/>
+<text x="751.4" y="144" font-size="14" fill="#081F27">3</text>
+<rect x="776.8" y="109.5" width="34.8" height="40.5" rx="2" fill="#7BEBC6"/>
+<text x="790.2" y="144" font-size="14" fill="#081F27">3</text>
+<rect x="815.6" y="96.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="829.0" y="144" font-size="14" fill="#081F27">4</text>
+<rect x="854.4" y="96.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="867.8" y="144" font-size="14" fill="#081F27">4</text>
+<rect x="893.2" y="96.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="906.6" y="144" font-size="14" fill="#081F27">4</text>
+<text x="34.0" y="215" font-size="18" fill="#FFFFFF">Checkout</text>
+<rect x="156.0" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="169.4" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="194.8" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="208.2" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="233.6" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="247.0" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="272.4" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="285.8" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="311.2" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="324.6" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="350.0" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="363.4" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="388.8" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="402.2" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="427.6" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="441.0" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="466.4" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="479.8" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="505.2" y="189.5" width="34.8" height="40.5" rx="2" fill="#7BEBC6"/>
+<text x="518.6" y="224" font-size="14" fill="#081F27">3</text>
+<rect x="544.0" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="557.4" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="582.8" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="596.2" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="621.6" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="635.0" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="660.4" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="673.8" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="699.2" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="712.6" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="738.0" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="751.4" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="776.8" y="189.5" width="34.8" height="40.5" rx="2" fill="#7BEBC6"/>
+<text x="790.2" y="224" font-size="14" fill="#081F27">3</text>
+<rect x="815.6" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="829.0" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="854.4" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="867.8" y="224" font-size="14" fill="#081F27">4</text>
+<rect x="893.2" y="176.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
+<text x="906.6" y="224" font-size="14" fill="#081F27">4</text>
+<text x="154.0" y="253" font-size="15" fill="#BDD2D2">23s</text>
+<text x="231.6" y="253" font-size="15" fill="#BDD2D2">25s</text>
+<text x="309.2" y="253" font-size="15" fill="#BDD2D2">27s</text>
+<text x="386.8" y="253" font-size="15" fill="#BDD2D2">29s</text>
+<text x="464.4" y="253" font-size="15" fill="#BDD2D2">31s</text>
+<text x="542.0" y="253" font-size="15" fill="#BDD2D2">33s</text>
+<text x="619.6" y="253" font-size="15" fill="#BDD2D2">35s</text>
+<text x="697.2" y="253" font-size="15" fill="#BDD2D2">37s</text>
+<text x="774.8" y="253" font-size="15" fill="#BDD2D2">39s</text>
+<text x="852.4" y="253" font-size="15" fill="#BDD2D2">41s</text>
+<text x="34.0" y="304" font-size="18" fill="#FFFFFF">Publisher stopped at 27.00s   /   restored at 37.41s   /   first usable frame at 38.43s</text>
+</g></svg>

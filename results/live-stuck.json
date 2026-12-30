@@ -1,0 +1,115 @@
+{
+  "id": "live-782f202b43b4",
+  "started_utc": "2026-12-30T19:05:44.265Z",
+  "duration": 18.000264,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_quota": "400000 100000",
+  "model": "YOLOX-Tiny",
+  "backend": "ONNX Runtime 1.23.2 CPU",
+  "model_sha256": "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7",
+  "input_size": 416,
+  "warmup_calls": 3,
+  "simulator": "v1.15.6",
+  "source_fps": 4,
+  "stretch": {
+    "door": 1,
+    "queue": 1
+  },
+  "synthetic": true,
+  "fault": "stuck",
+  "peak_rss_mib": 408.33,
+  "peak_disk_mib": 16.8,
+  "cameras": {
+    "door": {
+      "processed": 49,
+      "decoded": 50,
+      "dropped": 1,
+      "duplicate_drops": 0,
+      "pending": 0,
+      "fps": 2.722,
+      "connections": 3,
+      "frame_size": [
+        960,
+        540
+      ],
+      "inference_ms": {
+        "p50": 215.541,
+        "p95": 289.34
+      },
+      "processing_ms": {
+        "p50": 216.027,
+        "p95": 289.676
+      },
+      "decoded_to_result_ms": {
+        "p50": 256.855,
+        "p95": 442.43
+      }
+    },
+    "queue": {
+      "processed": 68,
+      "decoded": 69,
+      "dropped": 1,
+      "duplicate_drops": 0,
+      "pending": 0,
+      "fps": 3.778,
+      "connections": 1,
+      "frame_size": [
+        960,
+        540
+      ],
+      "inference_ms": {
+        "p50": 196.448,
+        "p95": 294.504
+      },
+      "processing_ms": {
+        "p50": 196.806,
+        "p95": 294.78
+      },
+      "decoded_to_result_ms": {
+        "p50": 214.129,
+        "p95": 348.264
+      }
+    }
+  },
+  "timeline": [
+    {
+      "t": 7.000141,
+      "kind": "stopped",
+      "camera": "door",
+      "detail": "Publisher suspended",
+      "utc": "2026-12-30T19:05:51.266Z"
+    },
+    {
+      "t": 7.70474,
+      "kind": "gap",
+      "track": null,
+      "detail": "No evidence during interruption. Occupancy unknown.",
+      "epoch": 0,
+      "utc": "2026-12-30T19:05:51.970Z",
+      "camera": "door"
+    },
+    {
+      "t": 11.30795,
+      "kind": "restored",
+      "camera": "door",
+      "detail": "RTSP server accepted the new publisher",
+      "utc": "2026-12-30T19:05:55.573Z"
+    },
+    {
+      "t": 12.076071,
+      "kind": "recovery",
+      "track": null,
+      "detail": "New track epoch. Reconcile headcount before using occupancy.",
+      "epoch": 1,
+      "utc": "2026-12-30T19:05:56.342Z",
+      "camera": "door"
+    }
+  ],
+  "summary": {
+    "offline_s": 4.371331,
+    "source_down_s": 4.307809,
+    "reconnect_s": 0.768121,
+    "other_frames": 18,
+    "detect_s": 0.704599
+  }
+}

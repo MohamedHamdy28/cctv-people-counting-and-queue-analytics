@@ -1,0 +1,55 @@
+{
+  "id": "live-7ba8b495feeb",
+  "started_utc": "2026-12-30T19:05:10.041Z",
+  "duration": 25.035891,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_quota": "400000 100000",
+  "model": "YOLOX-Tiny",
+  "backend": "ONNX Runtime 1.23.2 CPU",
+  "model_sha256": "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7",
+  "input_size": 416,
+  "warmup_calls": 3,
+  "simulator": "v1.15.6",
+  "source_fps": 4,
+  "stretch": {
+    "door": 1
+  },
+  "synthetic": true,
+  "fault": null,
+  "peak_rss_mib": 340.85,
+  "peak_disk_mib": 10.47,
+  "cameras": {
+    "door": {
+      "processed": 96,
+      "decoded": 97,
+      "dropped": 1,
+      "duplicate_drops": 0,
+      "pending": 0,
+      "fps": 3.834,
+      "connections": 1,
+      "frame_size": [
+        960,
+        540
+      ],
+      "inference_ms": {
+        "p50": 172.875,
+        "p95": 268.516
+      },
+      "processing_ms": {
+        "p50": 174.696,
+        "p95": 268.718
+      },
+      "decoded_to_result_ms": {
+        "p50": 183.143,
+        "p95": 297.284
+      }
+    }
+  },
+  "timeline": [],
+  "summary": {
+    "offline_s": null,
+    "source_down_s": null,
+    "reconnect_s": null,
+    "other_frames": null
+  }
+}
