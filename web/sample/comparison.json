@@ -1,0 +1,1 @@
+{"t":6.8,"kind":"crossings","expected":2,"baseline":0,"adjusted":2,"diff":{"iou":[0.3,0.18]},"explanation":"Two people overlap after a pause. The stricter overlap gate loses both transitions. A lower IoU threshold preserves the opposite paths here, but can link neighbors in a crowd."}

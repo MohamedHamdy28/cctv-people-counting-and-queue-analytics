@@ -1,0 +1,7 @@
+run,camera,t,kind,track,epoch,detail,zone,quality,evidence
+door,door,3.5,entry,1,0,Confirmed line transition,line,observed,sample/door.mp4#t=3.500
+door,door,6.8,entry,2,0,Confirmed line transition,line,observed,sample/door.mp4#t=6.800
+door,door,6.8,exit,3,0,Confirmed line transition,line,observed,sample/door.mp4#t=6.800
+door,door,10.9,entry,4,0,Confirmed line transition,line,observed,sample/door.mp4#t=10.900
+door,door,14.6,exit,6,0,Confirmed line transition,line,observed,sample/door.mp4#t=14.600
+door,door,16.2,entry,7,0,Confirmed line transition,line,observed,sample/door.mp4#t=16.200

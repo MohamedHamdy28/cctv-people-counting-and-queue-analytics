@@ -1,0 +1,8 @@
+run,camera,t,kind,track,epoch,detail,zone,quality,evidence
+queue,queue,3.6,exit,1,0,Confirmed line transition,line,observed,sample/queue.mp4#t=3.600
+queue,queue,5.6,exit,2,0,Confirmed line transition,line,observed,sample/queue.mp4#t=5.600
+queue,queue,7.7,exit,3,0,Confirmed line transition,line,observed,sample/queue.mp4#t=7.700
+queue,queue,8.3,alert,unknown,0,4 in zone. Threshold held since 6.30s.,queue,observed,sample/queue.mp4#t=8.300
+queue,queue,13.9,exit,4,0,Confirmed line transition,line,observed,sample/queue.mp4#t=13.900
+queue,queue,15.0,exit,5,0,Confirmed line transition,line,observed,sample/queue.mp4#t=15.000
+queue,queue,15.6,clear,unknown,0,Zone below threshold,queue,observed,sample/queue.mp4#t=15.600

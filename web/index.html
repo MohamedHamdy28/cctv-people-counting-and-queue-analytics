@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081F27">
+  <title>StoreFlow · Camera analytics</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Manrope.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="shell header-inner">
+      <a class="brand" href="./"><img src="mark.svg" width="34" height="34" alt="">StoreFlow</a>
+      <nav aria-label="Analysis">
+        <button id="replay" data-icon="camera" aria-pressed="true">Replay</button>
+        <button id="compare" data-icon="split" aria-pressed="false">Track review</button>
+        <button id="health" data-icon="pulse" aria-pressed="false">Stream health</button>
+      </nav>
+      <div class="header-actions">
+        <span id="mode" class="badge">Recorded sample</span>
+        <button data-icon="upload" class="outline" id="upload" hidden>Analyze</button>
+        <div class="dropdown">
+          <button id="export" data-icon="download" class="primary" aria-expanded="false" aria-controls="exportList">Export</button>
+          <section class="menu" id="exportList" hidden></section>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div id="loading" role="status">Opening camera replay…</div>
+    <div id="workspace" hidden>
+      <div class="toolbar">
+        <div class="selector" id="cameras" aria-label="Camera"></div>
+        <div id="context" hidden></div>
+        <div class="tools">
+          <button data-icon="draw" class="outline" id="edit">Calibrate</button>
+          <div class="dropdown">
+            <button data-icon="layers" class="outline" aria-expanded="false" aria-controls="overlayList" id="overlays">Overlays</button>
+            <section class="menu" id="overlayList" hidden>
+              <strong>Video overlays</strong>
+              <label><input type="checkbox" checked id="showRegions"> Line &amp; zone</label>
+              <label><input type="checkbox" checked id="showBoxes"> Track boxes</label>
+              <label><input type="checkbox" checked id="showIds"> Temporary IDs</label>
+              <label><input type="checkbox" checked id="showTrails"> Paths</label>
+              <label><input type="checkbox" id="showScores"> Detection scores</label>
+              <button id="clean" data-icon="eye">Hide all</button>
+            </section>
+          </div>
+          <button id="snapshot" class="outline" data-icon="history" hidden>Recorded test</button>
+          <button id="watch" class="outline" data-icon="pulse" hidden>Monitor now</button>
+        </div>
+      </div>
+      <div id="analysis">
+        <div class="stage">
+          <div id="player" class="panel" tabindex="0" aria-label="Replay. Space to play or pause. Arrow keys to seek.">
+            <div id="screens">
+              <div class="screen" id="before" hidden>
+                <canvas id="baseline"></canvas>
+                <span class="hud">Baseline</span>
+              </div>
+              <div class="screen" id="after">
+                <video id="video" playsinline muted preload="auto"></video>
+                <canvas id="overlay"></canvas>
+                <span class="hud" id="quality"></span>
+                <span id="eventBadge" hidden></span>
+                <span class="empty" id="problem" hidden></span>
+              </div>
+            </div>
+            <div class="controls">
+              <button class="circle" data-icon="play" id="play" aria-label="Play" title="Play or pause (space)"></button>
+              <span class="mono"><b id="time">00:00</b> <span id="duration"></span></span>
+              <input type="range" min="0" value="0" step="0.01" id="scrub" aria-label="Replay position">
+              <select id="speed" aria-label="Playback speed">
+                <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+              </select>
+              <button id="fullscreen" data-icon="expand" aria-label="Toggle fullscreen" title="Toggle fullscreen"></button>
+            </div>
+          </div>
+          <section id="chart" class="panel">
+            <div class="row">
+              <h2>Activity</h2>
+              <div class="legend"><span>Visible</span><span class="secondary">In zone</span></div>
+            </div>
+            <div id="plot">
+              <canvas id="trace" role="img" aria-label="Visible people and queue size over time"></canvas>
+              <input type="range" aria-label="Inspect activity at time" id="inspect" min="0" step="0.01" value="0">
+              <output id="tooltip" hidden></output>
+            </div>
+          </section>
+        </div>
+        <aside>
+          <div class="panel" id="metrics"></div>
+          <section class="panel" id="log">
+            <div class="row">
+              <h2>Event log <span id="eventCount"></span></h2>
+              <select id="filter" aria-label="Filter events">
+                <option value="all">All events</option>
+                <option value="entry">Entries</option>
+                <option value="exit">Exits</option>
+                <option value="zone">Queue</option>
+                <option value="review">Review</option>
+              </select>
+            </div>
+            <div id="events" role="list"></div>
+          </section>
+        </aside>
+        <div id="review" hidden></div>
+      </div>
+      <div id="monitor" hidden></div>
+      <footer><span id="run"></span><button data-icon="help" id="definitions">How to read these counts</button></footer>
+    </div>
+  </main>
+  <dialog id="help">
+    <div class="row"><h2>Reading the counts</h2><button data-icon="close" aria-label="Close" data-close></button></div>
+    <dl>
+      <dt>Entries &amp; exits</dt><dd>Confirmed crossings of the segment in the arrow direction and the reverse. A person can cross more than once. IDs expire and apply to one camera and run.</dd>
+      <dt>Visible</dt><dd>People tracked in this frame. Overlap, darkness or a blocked view can hide people or split a track.</dd>
+      <dt>Net flow &amp; occupancy</dt><dd>Net flow is entries minus exits. Occupancy adds a known initial count and requires full coverage. Missing footage or an impossible total invalidates the estimate until reconciliation.</dd>
+      <dt>In zone &amp; peak</dt><dd>Stable presence inside the queue polygon. Peak is the highest count so far. Time above threshold excludes gaps. Presence does not measure individual waiting time.</dd>
+      <dt>Activity &amp; events</dt><dd>The chart and event log cover the whole run. Pick a time to inspect it. Counters follow the playhead. Replaying never writes new events.</dd>
+      <dt>Sample evidence</dt><dd>Sample tracks come from inference on synthetic video. Stream health shows a separate two-camera test over local RTSP.</dd>
+    </dl>
+  </dialog>
+  <dialog id="editor">
+    <div class="row"><h2 id="editorTitle">Calibrate camera</h2><button data-icon="close" aria-label="Close" data-close></button></div>
+    <p id="editIntro">Preview the next analysis. Saved settings do not change recorded results.</p>
+    <section id="uploadPanel" hidden>
+      <label>Authorized local recording <input id="clip" type="file" accept="video/mp4,.mp4"></label>
+      <label><input type="checkbox" id="syntheticInput"> Synthetic footage</label>
+      <video hidden muted playsinline id="source"></video>
+    </section>
+    <div class="edit-tools">
+      <button id="drawLine" class="outline" data-icon="line">Draw line</button>
+      <button id="flip" class="outline" data-icon="flip">Flip entry</button>
+      <button id="drawZone" class="outline" data-icon="draw">Draw zone</button>
+      <button id="undo" class="outline" data-icon="undo">Undo</button>
+      <button id="reset" class="outline">Reset</button>
+    </div>
+    <canvas id="geometry" aria-label="Drag vertices or draw a new line and queue zone"></canvas>
+    <p id="guidance" role="status"></p>
+    <div id="fields">
+      <label>Camera name<input id="displayName" type="text" required maxlength="96"></label>
+      <label>Alert size<input id="threshold" type="number" required min="1" step="1"></label>
+      <label>Hold (s)<input id="hold" type="number" required min="0" step="any"></label>
+      <label>Starting count<input id="initial" type="number" min="0" step="1" placeholder="Unknown"></label>
+      <label><input id="coverage" type="checkbox"> All doors covered</label>
+    </div>
+    <details><summary>Edit normalized coordinates</summary>
+      <label>Line <input id="coordsLine" type="text"></label>
+      <label>Zone <input id="coordsZone" type="text"></label>
+      <button id="applyCoords" class="outline">Apply coordinates</button>
+    </details>
+    <p id="editStatus" role="alert"></p>
+    <div class="edit-tools">
+      <button data-icon="upload" id="import" class="outline">Load JSON</button><input id="configFile" hidden type="file" accept=".json">
+      <button data-icon="download" id="save" class="outline">Save JSON</button>
+      <button id="remember" class="primary">Save on device</button>
+      <button id="submit" data-icon="play" class="primary" hidden>Analyze clip</button>
+    </div>
+  </dialog>
+  <div id="message" role="status" hidden></div>
+</body>
+</html>
