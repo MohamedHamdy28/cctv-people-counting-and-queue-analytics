@@ -13,9 +13,9 @@ def report(data, source, path):
     cfg = Config(**data["config"])
     rows = data["frames"]
     focus = max(rows, key=lambda f: (f["queue"], f["visible"]))
-    if cfg.id == "door" and cfg.synthetic:
+    if data["id"] == "door" and cfg.synthetic:
         focus = min(rows, key=lambda f: abs(f["t"] - 6.9))
-    im = next(im for t, im, *_ in frames(source) if t >= focus["t"])
+    im = next(im for t, im, *_ in frames(source) if t >= focus["t"] - 0.00001)
     jpeg = cv2.imencode(
         ".jpg", annotate(im, focus, cfg), [cv2.IMWRITE_JPEG_QUALITY, 88]
     )[1]
@@ -33,10 +33,15 @@ def report(data, source, path):
     audit = s.get("audit", [])
     total = sum(x["count"] == x["predicted"] for x in audit)
     checks = " · ".join(
-        f"{r['t']:.1f}s &nbsp; {r['count']} / {r['predicted']}" for r in audit
+        f"{r['t']:.1f}s &nbsp; {r['count']} / {r['predicted']}" for r in audit[:12]
     )
+    origin = {
+        "human": "Operator",
+        "renderer": "Renderer",
+        "ai-assisted": "AI-assisted visual",
+    }[s.get("reference_source", "ai-assisted")]
     audit_text = (
-        f"AI-assisted visual checks agreed with the zone count at {total} of {len(audit)} times. Visual / measured"
+        f"{origin} checks agreed with the zone count at {total} of {len(audit)} times. Reference / measured (first 12)"
         if audit
         else "No reference labels supplied. Sample both quiet and busy periods and compare against the source before relying on the totals."
     )
@@ -46,9 +51,12 @@ def report(data, source, path):
         if comp
         else "No independent crossing labels. Accuracy remains unverified."
     )
+    if "passage_check" in s:
+        r = s["passage_check"]
+        evidence = f"{origin} reference · {r['tp']} of {r['tp'] + r['missed']} passages matched within 1 s by direction. {r['false'] + r['duplicates']} unmatched predictions."
     note = (
         "Review the overlap at 6.7 s. Move the line away from the door frame and compare on another shift."
-        if cfg.id == "door" and cfg.synthetic
+        if data["id"] == "door" and cfg.synthetic
         else "Check zone edges against the busiest interval. Exclude passersby and confirm the hold time before staffing decisions."
     )
     timeline = (

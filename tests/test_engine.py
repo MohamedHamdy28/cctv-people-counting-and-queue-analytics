@@ -182,3 +182,18 @@ def test_pts_and_gap():
     )
     assert [r["kind"] for r in d["events"]] == ["gap", "recovery"]
     assert d["summary"]["missing_s"] == 8.77
+
+
+def test_pilot_labels(tmp_path):
+    from pathlib import Path
+    from storeflow.review import check
+
+    d = read("web/sample/door.json")
+    check(d, tmp_path)
+    assert (tmp_path / "review.csv").exists()
+    check(d, tmp_path, Path("fixtures/door.json"))
+    assert d["summary"]["passage_check"]["tp"] == 6
+    assert d["summary"]["sample_mae"] == 0.185
+    (tmp_path / "review.csv").write_text("t,observed\n0.0,0\n")
+    check(d, tmp_path, tmp_path / "review.csv")
+    assert d["summary"]["reference_source"] == "human"

@@ -40,9 +40,18 @@ test:
 
 portfolio:
 	$(PY) -m scripts.portfolio
+	$(PY) -m scripts.cards
 
 stop:
 	$(PYTHON) scripts/serve.py stop
 
 clean: stop
 	$(PYTHON) scripts/serve.py clean
+
+.PHONY: diagnose
+DIAG_INPUT ?= web/sample/door.mp4
+DIAG_CONFIG ?= configs/door.json
+REFERENCE ?= fixtures/door.json
+export DIAG_INPUT DIAG_CONFIG REFERENCE
+diagnose:
+	$(PY) -m storeflow.diagnose "$$DIAG_INPUT" --config "$$DIAG_CONFIG" --baseline 0.30 --reference "$$REFERENCE"

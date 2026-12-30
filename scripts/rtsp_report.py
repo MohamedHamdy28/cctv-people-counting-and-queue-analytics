@@ -87,7 +87,7 @@ def chart(replay):
         ),
         f'<rect x="{x(gap):.1f}" y="86" width="{(recovery - gap) * scale:.1f}" height="145" fill="#542F35"/>',
         label(
-            x(gap) + 20,
+            x(gap) + 60,
             126,
             f"No door evidence for {recovery - gap:.2f} seconds",
             "#FFA599",

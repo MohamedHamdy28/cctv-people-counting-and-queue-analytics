@@ -4,7 +4,7 @@
 <text x="34.0" y="42" font-size="24" fill="#FFFFFF">When the entrance went offline</text>
 <text x="34.0" y="72" font-size="15" fill="#BDD2D2">Processed frames per second  /  simulated RTSP feed  /  synthetic footage</text>
 <rect x="309.7" y="86" width="443.1" height="145" fill="#542F35"/>
-<text x="329.7" y="126" font-size="18" fill="#FFA599">No door evidence for 11.42 seconds</text>
+<text x="369.7" y="126" font-size="18" fill="#FFA599">No door evidence for 11.42 seconds</text>
 <text x="34.0" y="135" font-size="18" fill="#FFFFFF">Entrance</text>
 <rect x="156.0" y="96.0" width="34.8" height="54.0" rx="2" fill="#7BEBC6"/>
 <text x="169.4" y="144" font-size="14" fill="#081F27">4</text>

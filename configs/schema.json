@@ -1,0 +1,197 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[a-zA-Z0-9_-]{1,48}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 96,
+      "minLength": 1,
+      "pattern": "^[^\\x00-\\x1f]+$",
+      "title": "Name",
+      "type": "string"
+    },
+    "line": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        }
+      ],
+      "title": "Line",
+      "type": "array"
+    },
+    "zone": {
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        ],
+        "type": "array"
+      },
+      "maxItems": 32,
+      "minItems": 3,
+      "title": "Zone",
+      "type": "array"
+    },
+    "threshold": {
+      "default": 3,
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Threshold",
+      "type": "integer"
+    },
+    "hold": {
+      "default": 2.0,
+      "maximum": 3600,
+      "minimum": 0,
+      "title": "Hold",
+      "type": "number"
+    },
+    "initial": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Initial"
+    },
+    "coverage": {
+      "default": false,
+      "title": "Coverage",
+      "type": "boolean"
+    },
+    "max_missed": {
+      "default": 6,
+      "maximum": 90,
+      "minimum": 0,
+      "title": "Max Missed",
+      "type": "integer"
+    },
+    "confirm": {
+      "default": 2,
+      "maximum": 30,
+      "minimum": 1,
+      "title": "Confirm",
+      "type": "integer"
+    },
+    "confidence": {
+      "default": 0.3,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "low": {
+      "default": 0.08,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Low",
+      "type": "number"
+    },
+    "scale": {
+      "default": 416,
+      "maximum": 416,
+      "minimum": 128,
+      "title": "Scale",
+      "type": "integer"
+    },
+    "iou": {
+      "default": 0.18,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Iou",
+      "type": "number"
+    },
+    "anchor": {
+      "default": 1.0,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Anchor",
+      "type": "number"
+    },
+    "deadband": {
+      "default": 0.012,
+      "maximum": 0.15,
+      "minimum": 0,
+      "title": "Deadband",
+      "type": "number"
+    },
+    "enter_s": {
+      "default": 0.3,
+      "maximum": 60,
+      "minimum": 0,
+      "title": "Enter S",
+      "type": "number"
+    },
+    "exit_s": {
+      "default": 0.4,
+      "maximum": 60,
+      "minimum": 0,
+      "title": "Exit S",
+      "type": "number"
+    },
+    "synthetic": {
+      "default": false,
+      "title": "Synthetic",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "line",
+    "zone"
+  ],
+  "title": "Config",
+  "type": "object"
+}

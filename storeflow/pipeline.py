@@ -316,7 +316,8 @@ def replay(uid, cfg, rows, w, h, fps, duration, video):
     )
 
 
-def analyze(source, cfg, uid=None, detector=None):
+def analyze(source, cfg, uid=None, detector=None, reference=None):
+    from .review import check
     from .report import report
 
     uid = uid or uuid4().hex[:16]
@@ -361,6 +362,7 @@ def analyze(source, cfg, uid=None, detector=None):
             inference_ms_p95=float(np.percentile(times, 95)),
             peak_inference_rss=rss,
         )
+        check(data, folder, reference)
         export(data, folder)
         dump(folder / "replay.json", data)
         report(data, source, folder / "report.html")
@@ -384,12 +386,13 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("input", type=Path)
     p.add_argument("--config", type=Path, default=Path("configs/pilot.json"))
+    p.add_argument("--reference", type=Path)
     a = p.parse_args()
     cfg = Config(**read(a.config))
     if a.input.resolve() == Path("web/sample/door.mp4").resolve():
         cfg.synthetic = True
     try:
-        data = analyze(a.input, cfg)
+        data = analyze(a.input, cfg, reference=a.reference)
         print(OUT / data["id"], json.dumps(data["summary"], indent=2))
     except Exception as e:
         raise SystemExit(f"Analysis failed: {e}")
