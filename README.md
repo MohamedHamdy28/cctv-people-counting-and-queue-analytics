@@ -2,9 +2,9 @@
 
 **How many people walked in, when did checkout get busy, and what happened when a camera went offline?** Review each count against the frame that triggered it.
 
-[**Watch the captioned 59-second demo**](https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/releases/latest/download/StoreFlow.mp4) · [Download the replay](https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/releases/latest/download/StoreFlow-replay.zip) · [Open a two-page report](https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/releases/latest/download/door-report.pdf)
+[**Watch the captioned 59-second demo**](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/dc309ed07dd3e8fe8d977c8a601059adeb6af85b/StoreFlow.mp4) · [Download the replay](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/dc309ed07dd3e8fe8d977c8a601059adeb6af85b/StoreFlow-replay.zip) · [Open a two-page report](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/dc309ed07dd3e8fe8d977c8a601059adeb6af85b/door-report.pdf)
 
-[![StoreFlow entrance replay with directional counts, temporary tracks and event history](docs/images/dashboard.png)](https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/releases/latest/download/StoreFlow.mp4)
+[![StoreFlow entrance replay with directional counts, temporary tracks and event history](docs/images/dashboard.png)](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/dc309ed07dd3e8fe8d977c8a601059adeb6af85b/StoreFlow.mp4)
 
 All examples use **original synthetic footage**. YOLOX-Tiny detected people from the pixels on CPU. These are controlled demonstrations, with no field deployment or real-camera accuracy claim.
 

@@ -74,3 +74,7 @@ docker run --rm -p 127.0.0.1:9000:9000 \
 ```
 
 Container outputs are temporary unless you mount a writable volume at /app/outputs. Docker smoke testing used a temporary BuildKit CA secret for the Cloud proxy during pip install. No proxy certificate, secret, footage from a site or model is stored in the image source.
+
+### Distribution
+
+Run `python3 scripts/package.py` after the media build to generate the two ZIPs and checksums. Use `sha256sum -c SHA256SUMS.txt` from the download directory. The public demo links use an isolated Git tag, `storeflow-media-1`, so a shallow clone of the application does not require the release archive. The manual attachment workflow is scoped to this first release, validates the immutable file set and never replaces existing assets.
