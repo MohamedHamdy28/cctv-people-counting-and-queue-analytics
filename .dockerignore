@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!requirements.txt
+!web/
+!configs/
+!storeflow/
+**/__pycache__/

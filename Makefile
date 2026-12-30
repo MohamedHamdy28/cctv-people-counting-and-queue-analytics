@@ -1,0 +1,48 @@
+PYTHON ?= python3
+PY = .venv/bin/python
+INPUT ?= web/sample/door.mp4
+CONFIG ?= configs/pilot.json
+PORT ?= 9000
+export INPUT CONFIG PORT
+.PHONY: demo setup model analyze api live-demo failure-demo stuck-demo evaluate test portfolio stop clean
+
+demo:
+	$(PYTHON) scripts/serve.py demo
+
+setup:
+	$(PYTHON) -m venv .venv
+	$(PY) -m pip install -r requirements.txt
+	@echo "Inference is optional. Review NOTICES.md, then make model to download YOLOX-Tiny (~20 MB, SHA-256 verified)."
+
+model:
+	$(PY) -m storeflow.detector
+
+analyze:
+	$(PY) -m storeflow.pipeline "$$INPUT" --config "$$CONFIG"
+
+api:
+	$(PY) scripts/serve.py api
+
+live-demo:
+	$(PY) -m storeflow.live --demo
+
+failure-demo:
+	$(PY) -m storeflow.live --demo --failure --duration 125
+
+stuck-demo:
+	$(PY) -m storeflow.live --demo --stuck --duration 18 --down 4
+
+evaluate:
+	$(PY) -m storeflow.evaluate --fresh
+
+test:
+	$(PY) -m pytest -q
+
+portfolio:
+	$(PY) -m scripts.portfolio
+
+stop:
+	$(PYTHON) scripts/serve.py stop
+
+clean: stop
+	$(PYTHON) scripts/serve.py clean
