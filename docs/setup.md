@@ -17,7 +17,7 @@ make analyze INPUT=web/sample/door.mp4 CONFIG=configs/door.json
 make api
 ```
 
-The model command verifies a pinned SHA-256. If the download is unavailable, place a permitted copy from the same release under `models/yolox_tiny.onnx` and rerun the check. Analysis fails explicitly on a missing or mismatched model. Without the model the inference integration test skips. With the model, `make test` also exercises a real 200-frame upload through the local server, API persistence and decoding.
+The model command verifies a pinned SHA-256. If the download is unavailable, place a permitted copy from the same release under `models/yolox_tiny.onnx` and rerun the check. Analysis fails explicitly on a missing or mismatched model. Without the model the inference integration test skips. With the model, `make test` also exercises a real 300-frame upload through the local server, API persistence and decoding.
 
 The API uses [the same address](http://127.0.0.1:9000/) as the static app. Stop the static server first or choose a different port with `make api PORT=9010`. Use **Analyze** for a local MP4. File size is capped at 512 MiB and decoded resolution at 4K. The pilot accepts up to 600 seconds and 36,000 frames. It reads frames in presentation order, normalizes timestamps to the first frame, skips repeated or decreasing timestamps and scales the long edge to at most 1280 pixels. No deliberate subsampling. Silent H.264 outputs preserve frame timestamps on a 90 kHz clock. Media time jumps larger than both one second and three average frame periods break continuity. A still image encoded with fresh timestamps can look valid. A gap with missing timestamps cannot always be detected.
 
@@ -28,7 +28,7 @@ The API uses [the same address](http://127.0.0.1:9000/) as the static app. Stop 
 3. Set an alert threshold and a hold time that reflect actual staff decisions. Count people in the zone at busy and quiet timestamps. A boundary beside a walkway can include passersby. Keep starting occupancy unknown unless the starting headcount and coverage of all entrances are established.
 4. Save private settings under `private/`. Run `make analyze INPUT=inputs/store.mp4 CONFIG=private/site.json` or use the local API. IDs apply only to one run, camera and tracking epoch. Entries and exits count passages and can include repeated visits. Never add overlapping camera totals.
 
-[Configuration schema](../configs/schema.json) · [Example one-camera pilot](../configs/pilot.json) · [Entrance demo](../configs/door.json) · [Checkout demo](../configs/queue.json)
+[Configuration schema](../configs/schema.json) · [Example one-camera pilot](../configs/pilot.json) · [Market passage demo](../configs/door.json) · [Waiting area demo](../configs/queue.json)
 
 | Field | Meaning |
 |---|---|
@@ -55,11 +55,11 @@ This updates the report, summary and database, leaving event totals intact. A se
 
 | Command | Outcome |
 |---|---|
-| `make evaluate` | Run pixel inference on five supplied clips, regenerate paired measurements, replay and charts. Several minutes on CPU. `.venv/bin/python -m storeflow.evaluate` can reuse a local detection cache keyed by video and model digests, scale and low threshold. |
-| `make diagnose` | Reproduce the doorway diagnosis with the clean clip and supplied reference. [Custom diagnosis](diagnosis.md) |
+| `make evaluate` | Run pixel inference on six supplied clips, regenerate paired measurements, replay and charts. Several minutes on CPU. `.venv/bin/python -m storeflow.evaluate` can reuse a local detection cache keyed by video and model digests, scale and low threshold. |
+| `make diagnose` | Reproduce the market passage diagnosis with the clean clip and supplied reference. [Custom diagnosis](diagnosis.md) |
 | `make live-demo` / `make failure-demo` / `make stuck-demo` | Run independent loopback publishers, interrupt one, or suspend the source socket. Use `make api` in a second terminal to monitor. [Details](live.md) |
 | `make portfolio` | Build four silent MP4s, two PDFs and a diagnostic still under ignored release/. A media selection and four 1300 × 1000 gallery cards go to a sibling StoreFlow-media directory. Set STOREFLOW_HANDOFF to choose the separate destination. |
-| `make stop` / `make clean` | Signal only this working tree’s servers and monitor to stop. Clean also clears the synthetic detection caches. Private evidence and weights are retained. |
+| `make stop` / `make clean` | Signal only this working tree’s servers and monitor to stop. Clean also clears the sample detection caches. Private evidence and weights are retained. |
 
 For the optional media and UI checks, install `.venv/bin/python -m pip install -r requirements-media.txt` and Chromium on PATH. Run `.venv/bin/python scripts/browser.py` for the UI checks or add `--capture` to refresh screenshots. Test an upload against a running API via `.venv/bin/python scripts/browser.py --url http://127.0.0.1:9000/ --analyze`. The media build uses the published event story. If you change the fixtures or rerun the timed interruption, verify all captions and time windows before sharing new exports.
 
@@ -77,4 +77,4 @@ Container outputs are temporary unless you mount a writable volume at /app/outpu
 
 ### Distribution
 
-Run `python3 scripts/package.py` after the media build to generate the two ZIPs and checksums. Use `sha256sum -c SHA256SUMS.txt` from the download directory. The public demo links use an isolated Git tag, `storeflow-media-1`, so a shallow clone of the application does not require the release archive. The manual attachment workflow is scoped to this first release, validates the immutable file set and never replaces existing assets.
+Run `python3 scripts/package.py` after the media build to generate the two ZIPs and checksums. Use `sha256sum -c SHA256SUMS.txt` from the download directory. The public demo links use an isolated Git tag, `storeflow-media-2`, so a shallow clone of the application does not require the release archive. The manual attachment workflow is scoped to this release, validates the immutable file set and never replaces existing assets.

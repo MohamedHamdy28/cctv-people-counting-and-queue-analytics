@@ -297,3 +297,23 @@ dd { color: var(--muted) }
 
 #uploadPanel { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
 #uploadPanel :is(input,label) { max-width: 100% }
+
+#credits { width: 100%; font-size: 11.5px; line-height: 1.6; color: var(--dim) }
+#credits a { color: var(--muted); font-weight: 650; text-decoration: underline; text-underline-offset: 3px }
+#credits a:hover { color: var(--mint) }
+#eventBadge { max-width: 52%; white-space: normal; text-align: right; font-size: clamp(10px, 1vw, 13px) }
+@media(max-width: 580px) {
+  .metric span { min-height: 2.8em; line-height: 1.25 }
+  .metric svg { display: none }
+  .toolbar:has(#context:not([hidden])) .badge { max-width: 48% }
+}
+@media(max-width: 345px) {
+  .selector button svg { display: none }
+}
+
+/* Keep the replay badges clear of the distant tracks at the top of the market view. */
+#after[data-feed="door"] #eventBadge { top: auto; bottom: 15px; left: 15px; right: auto; text-align: left }
+@media(max-width: 720px) {
+  #after[data-feed="door"] :is(#eventBadge,#quality) { top: auto; bottom: 8px; left: 8px }
+  #after[data-feed="door"]:has(#eventBadge:not([hidden])) #quality { display: none }
+}

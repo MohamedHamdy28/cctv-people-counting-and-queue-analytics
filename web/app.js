@@ -1,4 +1,4 @@
-import {$, api, esc, clock, indexAt, clamp, readJSON, toast, icon, initControls} from './ui.js'
+import {$, api, esc, clock, indexAt, clamp, readJSON, toast, icon, initControls, credits} from './ui.js'
 import {drawFrame, chart} from './draw.js'
 import {openEditor} from './editor.js'
 import {openHealth, closeHealth} from './monitor.js'
@@ -6,7 +6,7 @@ import {openHealth, closeHealth} from './monitor.js'
 const video = $('video')
 const labels = {
   entry:['Entry','entry',''], exit:['Exit','exit','blue'],
-  alert:['Queue alert','alert','warn'], clear:['Alert cleared','check',''],
+  alert:['Zone alert','alert','warn'], clear:['Alert cleared','check',''],
   review:['Check crossing','alert','warn'], gap:['Signal lost','pulse','fault'],
   recovery:['Restored','pulse',''], correction:['Reconciled','check','']
 }
@@ -21,15 +21,21 @@ function exportMenu(title, links) {
     '<a download href="'+esc(href)+'">'+icon(symbol)+esc(text)+'</a>').join('')
 }
 
+function direction(kind) {
+  if (!['entry','exit'].includes(kind)) return labels[kind]?.[0] || 'Review'
+  if (['door','queue'].includes(run.id)) return kind==='entry' ? 'Along arrow' : 'Against arrow'
+  return labels[kind][0]
+}
+
 function events() {
   const filter = $('filter').value
   visibleEvents = run.events.filter(e=>filter==='all' || filter===e.kind ||
     (filter==='zone' && ['alert','clear'].includes(e.kind)))
   $('eventCount').textContent = visibleEvents.length
   $('events').innerHTML = visibleEvents.map((event,i)=>{
-    const [name,symbol,color] = labels[event.kind] || ['Review','help','warn']
+    const [,symbol,color] = labels[event.kind] || ['Review','help','warn']
     const simple = ['entry','exit'].includes(event.kind)
-    const title = simple && active==='queue' ? (event.kind==='entry'?'Along arrow':'Against arrow') : name
+    const title = direction(event.kind)
     const detail = (event.track != null ? 'Track '+String(event.track).padStart(2,'0') : '') +
       (simple ? '' : (event.track != null ? ' · ' : '') + (event.detail||''))
     return '<div role="listitem"><button class="event" data-index="'+i+'"><span class="symbol '+color+'">'+
@@ -59,12 +65,14 @@ function metrics(f) {
     ['people','In zone',f.queue],['chart','Peak',f.peak],
     ['history','Peak time',f.peak ? clock(f.peak_t,true) : '—'],['eye','Visible',f.visible]
   ] : [
-    ['entry','Entries',f.entries],['exit','Exits',f.exits],
+    ['entry',active==='door'?'Along arrow':'Entries',f.entries],['exit',active==='door'?'Against arrow':'Exits',f.exits],
     ['eye','Visible',f.visible],['people','In zone',f.queue]
   ]
   const caption = active==='queue' ?
     icon(f.alert?'alert':'history')+' <b>'+f.above.toFixed(1)+' s</b> at '+run.config.threshold+'+ people · '+
     (f.alert?'<b class="gold">Alert active</b>':'Hold '+run.config.hold+' s') :
+    active==='door' ?
+    icon('flip')+' Total crossings <b>'+(f.entries+f.exits)+'</b> · Net flow <b>'+(f.entries>f.exits?'+':'')+(f.entries-f.exits)+'</b>' :
     icon('shield')+' Net flow <b>'+(f.entries>f.exits?'+':'')+(f.entries-f.exits)+'</b> · Occupancy '+
     (f.occupancy==null?'<b class="gold">Unknown</b>':'<b>'+f.occupancy+' est.</b>')
   $('metrics').innerHTML = '<div class="numbers">'+items.map(([name,title,n])=>
@@ -75,12 +83,12 @@ function metrics(f) {
 function review() {
   const setting = Object.entries(issue.diff).map(([key,values]) =>
     '<tr><th>'+esc(key==='max_missed'?'Missed frames allowed':key==='iou'?'Association IoU':key)+'</th><td>'+esc(values[0])+'</td><td>'+esc(values[1])+'</td></tr>').join('')
-  $('review').innerHTML = '<section class="panel"><h2>Disputed '+esc(issue.kind)+' · '+clock(issue.t,true)+
+  $('review').innerHTML = '<section class="panel"><h2>'+esc(run.name)+' · '+clock(issue.t,true)+
     '</h2><p>'+esc(issue.explanation)+'</p><button id="dispute" class="outline">'+icon('history')+
     'Inspect event</button></section><section class="panel"><table><thead><tr><th>Evidence</th><th>Baseline</th><th>Adjusted</th></tr></thead><tbody>'+
-    setting+'<tr><th>Expected in window</th><td>'+issue.expected+'</td><td>'+issue.expected+
-    '</td></tr><tr><th>Predicted in window</th><td>'+issue.baseline+'</td><td><strong>'+issue.adjusted+
-    '</strong></td></tr><tr><th>Entries / exits so far</th><td id="oldTotals"></td><td id="newTotals"></td></tr></tbody></table></section>'+
+    setting+'<tr><th>Expected in window</th><td>'+esc(issue.expected??'Unscored')+'</td><td>'+esc(issue.expected??'Unscored')+
+    '</td></tr><tr><th>Predicted in window</th><td>'+esc(issue.baseline??'—')+'</td><td><strong>'+esc(issue.adjusted??'—')+
+    '</strong></td></tr><tr><th>Along / against so far</th><td id="oldTotals"></td><td id="newTotals"></td></tr></tbody></table></section>'+
     '<details class="panel"><summary>View both configurations</summary><div class="feed-row">'+
     [before,run].map((item,n)=>'<section><h2>'+(n?'Adjusted':'Baseline')+'</h2><pre>'+esc(JSON.stringify(item.config,null,2))+'</pre></section>').join('')+
     '</div></details>'
@@ -96,7 +104,7 @@ function repaint(force=false) {
   const index = Math.max(0,indexAt(run.frames,t))
   const unavailable=discontinuities[indexAt(discontinuities,t)]?.kind==='gap'
   if (unavailable) {
-    $('problem').textContent = 'Missing footage · Crossings and occupancy unknown'
+    $('problem').textContent = 'Missing footage · Crossings unknown'
     $('problem').hidden = false
     $('eventBadge').hidden = true
     $('quality').textContent = 'Gap in recording'
@@ -129,10 +137,7 @@ function repaint(force=false) {
   $('eventBadge').hidden = !show
   if (show) {
     const simultaneous = run.events.filter(e=>e.t===event.t)
-    $('eventBadge').textContent = simultaneous.map(e=>{
-      if (active==='queue' && ['entry','exit'].includes(e.kind)) return e.kind==='entry'?'Along arrow':'Against arrow'
-      return labels[e.kind]?.[0] || 'Review'
-    }).join(' + ')
+    $('eventBadge').textContent = [...new Set(simultaneous.map(e=>direction(e.kind)))].join(' + ')
     $('eventBadge').className = ['review','alert'].includes(event.kind) ? 'gold' : ''
   }
 }
@@ -147,13 +152,20 @@ function seek(t, event=null) {
 
 function initialPosition(item) {
   if (view==='compare') return issue.t
-  if (active==='queue') return item.frames.at(-1).peak_t ?? 0
+  if (active==='queue') {
+    const {peak,peak_t} = item.frames.at(-1)
+    return item.frames.find(f=>f.queue===peak && f.alert)?.t ?? peak_t ?? 0
+  }
   // Open on observed evidence, never on a hand-authored count.
   const crossings = item.events.filter(e=>['entry','exit'].includes(e.kind))
   const first = crossings.sort((a,b)=>{
     function score(e) {
       const f = item.frames[indexAt(item.frames,e.t+.7)]
-      return f.visible*3 + (f.entries>0 && f.exits>0 ? 2 : 0) + (e.kind==='entry'?1:0) + Math.min(f.queue,1)
+      // Prefer a legible crossing with context over the most crowded frame.
+      const track = f.tracks.find(person=>person.id===e.track)
+      const space = e.t/item.duration
+      return (track?5:0) + (f.entries>0 && f.exits>0 ? 3 : 0) +
+        Math.min(f.visible,4) - Math.max(f.visible-6,0)*.6 - Math.abs(space-.45)*3
     }
     return score(b)-score(a)
   })[0]
@@ -223,12 +235,16 @@ function show(mode, key=active, initial) {
   $('workspace').hidden = false
   if (mode==='health') {loadNumber++;return openHealth(exportMenu)}
   if (mode==='replay') active = key
-  run = cameras.get(mode==='compare'?'door':active)
+  const comparisonCamera = mode==='compare' ? issue.camera || before.config.id : null
+  run = cameras.get(mode==='compare' ? comparisonCamera : active)
+  if (!run && mode==='compare') run = cameras.get('door')
   discontinuities = run.events.filter(e=>['gap','recovery'].includes(e.kind))
   const sample = ['door','queue'].includes(run.id)
-  $('mode').textContent = run.synthetic ? 'Synthetic replay' : 'Local recording'
+  credits(sample && !run.synthetic ? run.id : null)
+  $('mode').textContent = run.synthetic ? 'Synthetic replay' : sample ? 'Recorded replay' : 'Local recording'
+  $('after').dataset.feed = mode==='compare'?'comparison':run.id
   $('quality').textContent = mode==='compare'?'Adjusted':'Recorded · '+run.width+' × '+run.height
-  $('run').textContent = (run.synthetic?'Synthetic footage':'Local recording')+'  ·  Run '+run.id+
+  $('run').textContent = (run.synthetic?'Synthetic footage':sample?'Masked recording':'Local recording')+'  ·  Run '+run.id+
     '  ·  00:00 – '+clock(run.duration,true)+'  ·  '+Number(run.fps.toFixed(2))+' fps'
   const prefix = sample ? 'sample/'+run.id+'-' : '/api/v1/runs/'+encodeURIComponent(run.id)+'/files/'
   const links = [
@@ -245,8 +261,8 @@ function show(mode, key=active, initial) {
     $('cameras').innerHTML = Array.from(cameras,([id,item])=>
       '<button title="'+esc(item.name)+'" data-id="'+esc(id)+'" aria-pressed="'+(id===key)+'">'+
       icon(id==='queue'?'queue':'camera')+'<span>'+esc(item.name)+'</span></button>').join('')
-    $('filter').querySelector('[value=entry]').textContent = active==='queue'?'Along arrow':'Entries'
-    $('filter').querySelector('[value=exit]').textContent = active==='queue'?'Against arrow':'Exits'
+    $('filter').querySelector('[value=entry]').textContent = sample?'Along arrow':'Entries'
+    $('filter').querySelector('[value=exit]').textContent = sample?'Against arrow':'Exits'
     $('filter').value = 'all'
     events()
   }

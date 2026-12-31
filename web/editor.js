@@ -44,9 +44,9 @@ function sync() {
   $('drawZone').setAttribute('aria-pressed',String(tool==='zone'))
   $('undo').disabled = !history.length
   $('flip').disabled = config.line.length!==2
-  $('guidance').textContent = tool==='line'?'Tap both ends of the entrance line. The arrow points inward.':
+  $('guidance').textContent = tool==='line'?'Tap both ends of the counting line. The arrow marks the positive direction.':
     tool==='zone'?'Tap each corner in order. Select Draw zone again to finish.':
-    'Drag a point to adjust it. Mint marks the entry line. Blue marks the queue.'
+    'Drag a point to adjust it. Mint marks the counting line. Blue marks the zone.'
   status('')
   paint()
 }

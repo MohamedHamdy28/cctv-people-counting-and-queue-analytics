@@ -4,6 +4,18 @@ export const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => (
   {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]))
 export const clamp = (n, min=0, max=1) => Math.max(min, Math.min(n, max))
 
+const media = {
+  door: 'Elekes Andor · Art Market Budapest 2024 (5)',
+  queue: 'Kónya, Boomers & Sieben · Bochum 2020'
+}
+
+// Only attribute the bundled sources. Local site recordings retain their own provenance.
+export function credits(...ids) {
+  const names = ids.map(id=>media[id]).filter(Boolean)
+  $('credits').hidden = !names.length
+  $('authors').textContent = names.join('  /  ')
+}
+
 export function clock(t, fraction=false) {
   if (t == null || !Number.isFinite(t)) return '—'
   const tenths = Math.floor(t * 10 + 1e-5)

@@ -20,7 +20,7 @@
         <button id="health" data-icon="pulse" aria-pressed="false">Stream health</button>
       </nav>
       <div class="header-actions">
-        <span id="mode" class="badge">Recorded sample</span>
+        <span id="mode" class="badge">Recorded replay</span>
         <button data-icon="upload" class="outline" id="upload" hidden>Analyze</button>
         <div class="dropdown">
           <button id="export" data-icon="download" class="primary" aria-expanded="false" aria-controls="exportList">Export</button>
@@ -85,7 +85,7 @@
               <div class="legend"><span>Visible</span><span class="secondary">In zone</span></div>
             </div>
             <div id="plot">
-              <canvas id="trace" role="img" aria-label="Visible people and queue size over time"></canvas>
+              <canvas id="trace" role="img" aria-label="Visible people and zone count over time"></canvas>
               <input type="range" aria-label="Inspect activity at time" id="inspect" min="0" step="0.01" value="0">
               <output id="tooltip" hidden></output>
             </div>
@@ -100,7 +100,7 @@
                 <option value="all">All events</option>
                 <option value="entry">Entries</option>
                 <option value="exit">Exits</option>
-                <option value="zone">Queue</option>
+                <option value="zone">Zone alerts</option>
                 <option value="review">Review</option>
               </select>
             </div>
@@ -110,18 +110,22 @@
         <div id="review" hidden></div>
       </div>
       <div id="monitor" hidden></div>
-      <footer><span id="run"></span><button data-icon="help" id="definitions">How to read these counts</button></footer>
+      <footer><span id="run"></span><button data-icon="help" id="definitions">How to read these counts</button>
+        <small id="credits" hidden><span id="authors"></span> · Clipped, masked and muted ·
+          <a href="CREDITS.txt" target="_blank" rel="noopener">CC BY 4.0 credits</a>
+        </small>
+      </footer>
     </div>
   </main>
   <dialog id="help">
     <div class="row"><h2>Reading the counts</h2><button data-icon="close" aria-label="Close" data-close></button></div>
     <dl>
-      <dt>Entries &amp; exits</dt><dd>Confirmed crossings of the segment in the arrow direction and the reverse. A person can cross more than once. IDs expire and apply to one camera and run.</dd>
+      <dt>Direction of travel</dt><dd>Along the arrow counts as an entry in the exported data. Against the arrow counts as an exit. Both describe crossings of a virtual line. A person can cross more than once. IDs expire and apply to one camera and run.</dd>
       <dt>Visible</dt><dd>People tracked in this frame. Overlap, darkness or a blocked view can hide people or split a track.</dd>
-      <dt>Net flow &amp; occupancy</dt><dd>Net flow is entries minus exits. Occupancy adds a known initial count and requires full coverage. Missing footage or an impossible total invalidates the estimate until reconciliation.</dd>
-      <dt>In zone &amp; peak</dt><dd>Stable presence inside the queue polygon. Peak is the highest count so far. Time above threshold excludes gaps. Presence does not measure individual waiting time.</dd>
+      <dt>Net flow &amp; occupancy</dt><dd>Net flow is crossings along the arrow minus crossings against it. The sample cameras only measure movement in the scene. A site headcount requires full entrance coverage and a known starting count. Missing footage or an impossible total invalidates the estimate until reconciliation.</dd>
+      <dt>In zone &amp; peak</dt><dd>Stable presence inside the marked polygon. Peak is the highest count so far. Time above threshold excludes gaps. Presence does not measure individual waiting time.</dd>
       <dt>Activity &amp; events</dt><dd>The chart and event log cover the whole run. Pick a time to inspect it. Counters follow the playhead. Replaying never writes new events.</dd>
-      <dt>Sample evidence</dt><dd>Sample tracks come from inference on synthetic video. Stream health shows a separate two-camera test over local RTSP.</dd>
+      <dt>Sample evidence</dt><dd>Market passage shows an art market in Budapest. Waiting area shows an outdoor waiting experiment in Bochum. Both are masked recordings. Stream health replays a separate local RTSP test using these clips.</dd>
     </dl>
   </dialog>
   <dialog id="editor">
@@ -134,7 +138,7 @@
     </section>
     <div class="edit-tools">
       <button id="drawLine" class="outline" data-icon="line">Draw line</button>
-      <button id="flip" class="outline" data-icon="flip">Flip entry</button>
+      <button id="flip" class="outline" data-icon="flip">Flip arrow</button>
       <button id="drawZone" class="outline" data-icon="draw">Draw zone</button>
       <button id="undo" class="outline" data-icon="undo">Undo</button>
       <button id="reset" class="outline">Reset</button>
@@ -146,7 +150,7 @@
       <label>Alert size<input id="threshold" type="number" required min="1" step="1"></label>
       <label>Hold (s)<input id="hold" type="number" required min="0" step="any"></label>
       <label>Starting count<input id="initial" type="number" min="0" step="1" placeholder="Unknown"></label>
-      <label><input id="coverage" type="checkbox"> All doors covered</label>
+      <label><input id="coverage" type="checkbox"> Full coverage</label>
     </div>
     <details><summary>Edit normalized coordinates</summary>
       <label>Line <input id="coordsLine" type="text"></label>

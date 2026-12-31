@@ -61,7 +61,13 @@ function tag(ctx, x, y, text, color, bg, occupied=[]) {
   const w = c.measureText(text).width + 12, h = size + 8
   x = clamp(x,0,width-w)
   y = clamp(y,0,height-h)
-  while (y>h && occupied.some(([a,b,l])=>x<a+l+2 && x+w>a-2 && Math.abs(y-b)<h+2)) y-=h+2
+  const collides = candidate=>occupied.some(([a,b,l])=>x<a+l+2 && x+w>a-2 && Math.abs(candidate-b)<h+2)
+  const preferred = y
+  while (y>=h+2 && collides(y)) y-=h+2
+  if (collides(y)) {
+    y=preferred
+    while (y+2*h+2<=height && collides(y)) y+=h+2
+  }
   occupied.push([x,y,w])
   c.fillStyle = bg
   c.beginPath()
@@ -82,7 +88,7 @@ function regions(ctx, config, editing=false) {
     path(c,zone,sky,w,zone.length>=3 ? 'transparent' : null)
     c.setLineDash([])
     const [x,y] = zone.reduce((p,q) => p[1] > q[1] || (p[1] === q[1] && p[0] < q[0]) ? p : q)
-    tag(ctx,x+4,y+4,'QUEUE',sky,ink)
+    tag(ctx,x+4,y+4,'ZONE',sky,ink)
   }
   if (line.length === 2) {
     const [[x,y],[u,v]] = line
@@ -95,7 +101,7 @@ function regions(ctx, config, editing=false) {
       path(c,pts,ink,w+3)
       path(c,pts,mint,w+.6)
     }
-    tag(ctx,a+(len+19)*Math.cos(theta)-12,b+(len+15)*Math.sin(theta)-10,'IN',mint,ink)
+    tag(ctx,a+(len+19)*Math.cos(theta)-12,b+(len+15)*Math.sin(theta)-10,'+',mint,ink)
   }
   line.forEach(([x,y])=>dot(c,x,y,mint,editing ? 7 : 4))
   if (editing) zone.forEach(([x,y])=>dot(c,x,y,sky,7))

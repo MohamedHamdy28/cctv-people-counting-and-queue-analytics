@@ -31,14 +31,8 @@ def load(name):
 
 door, queue, base, compare = map(load, ("door", "queue", "baseline", "comparison"))
 ds, qs, bs = (s["summary"] for s in (door, queue, base))
-assert ds["entries"] == 4 and ds["exits"] == 2 and ds["comparison"]["tp"] == 6
-assert (
-    qs["peak"] == 5
-    and qs["peak_t"] == 10.3
-    and qs["alerts"] == [{"start": 8.3, "end": 15.6}]
-)
-assert compare["diff"] == {"iou": [0.3, 0.18]}
-assert bs["comparison"]["missed"] == 2 and ds["comparison"]["missed"] == 0
+assert compare["diff"] == {"iou": [0.45, 0.30]}
+assert not any(run["synthetic"] for run in (door, queue, base))
 
 
 def q(a):
@@ -97,6 +91,15 @@ def finish(name, a, b, c):
     label(a, 650, 550, 110, WHITE, 800, maxwidth=1035)
     label(b, 650, 690, 109, MINT, 800, maxwidth=1050)
     label(c, 650, 846, 38, PALE, 620, maxwidth=1020)
+    if name in ("Tracking", "Cover"):
+        label(
+            "Adapted from Elekes Andor   ·   Art Market Budapest 2024 (5)   ·   CC BY 4.0",
+            650,
+            923,
+            21,
+            PALE,
+            560,
+        )
     out = canvas.resize((1300, 1000), Image.Resampling.LANCZOS)
     out.save(OUT / f"{name}.png")
 
@@ -123,8 +126,8 @@ def panel_frame(data, t, crop, area):
 
 
 def corners(project, tr, color):
-    l, t, r, b = tr["box"]
-    x, y = project(l, t)
+    left, t, r, b = tr["box"]
+    x, y = project(left, t)
     xx, yy = project(r, b)
     for i, j, u, v in [(x, y, 1, 1), (x, yy, 1, -1), (xx, y, -1, 1), (xx, yy, -1, -1)]:
         pts = [(i, j + 17 * v), (i, j), (i + 17 * u, j)]
@@ -136,109 +139,127 @@ def corners(project, tr, color):
 
 def cover():
     card()
-    project, row = panel_frame(queue, 11, (6, 92, 956, 426), (140, 70, 1020, 358))
-    assert row["queue"] == 5
-    pts = [project(*p) for p in queue["config"]["zone"]]
-    overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    ImageDraw.Draw(overlay).polygon([xy(*pt) for pt in pts], fill=(0, 106, 83, 75))
-    canvas.paste(overlay, (0, 0), overlay)
-    line(pts + [pts[0]], 7, NAVY)
-    line(pts + [pts[0]], 3.5, MINT)
+    project, row = panel_frame(door, 21.5, (55, 70, 935, 379), (140, 70, 1020, 358))
+    x = project(0.65, 0)[0]
+    line([(x, 85), (x, 414)], 9, NAVY)
+    line([(x, 85), (x, 414)], 5, MINT)
     for tr in row["tracks"]:
-        corners(project, tr, MINT)
+        if within(tr, (55, 70, 935, 379)):
+            corners(project, tr, MINT)
+    rect(174, 96, 224, 62, 12, NAVY)
+    label(f"{row['entries']} in    /    {row['exits']} out", 286, 126, 30, MINT)
     finish(
         "Cover",
         "People Counting",
         "& Queue Analytics",
-        "CCTV analysis   ·   Synthetic footage",
+        "Real footage   ·   Local video analysis",
     )
+
+
+def within(tr, crop):
+    x, y, r, b = tr["box"]
+    a, c, h, w = crop
+    return a < x * 960 < r * 960 < h and c < y * 540 < b * 540 < w
 
 
 def crossing():
     card()
     rect(143, 78, 1014, 339, 25, PANEL, "#38626A", 1.7)
-    x = lambda t: 350 + t * 37
-    for tick in range(0, 21, 5):
-        line([(x(tick), 132), (x(tick), 314)], 1.5, "#284B55")
-        label(f"{tick} s", x(tick), 354, 24, PALE, 670)
-    for y, k, txt, col in [
-        (174, "entry", "Entries", MINT),
-        (278, "exit", "Exits", WHITE),
+
+    def x(t):
+        return 335 + t * 25
+
+    for tick in range(0, 31, 5):
+        line([(x(tick), 130), (x(tick), 314)], 1.5, "#284B55")
+        label(f"{tick} s", x(tick), 358, 24, PALE, 670)
+    for y, k, title, col in [
+        (170, "entry", "Right", MINT),
+        (276, "exit", "Left", WHITE),
     ]:
-        label(txt, 194, y, 30, col, 760, "lm")
-        line([(x(0), y), (x(20), y)], 2.5, "#47727B")
-        for e in door["events"]:
-            if e["kind"] != k:
-                continue
+        label(title, 194, y, 29, col, 760, "lm")
+        line([(x(0), y), (x(30), y)], 2.5, "#47727B")
+        events = [e for e in door["events"] if e["kind"] == k]
+        for i, e in enumerate(events):
             u = x(e["t"])
-            dot(u, y, 24, PANEL)
-            dot(u, y, 20, col)
-            s = 1 if k == "entry" else -1
-            line([(u - 10 * s, y), (u + 9 * s, y)], 3.5, NAVY)
-            line([(u + 2 * s, y - 8), (u + 10 * s, y), (u + 2 * s, y + 8)], 3.5, NAVY)
+            dy = (
+                -16
+                if i + 1 < len(events) and events[i + 1]["t"] - e["t"] < 1
+                else 16
+                if i and e["t"] - events[i - 1]["t"] < 1
+                else 0
+            )
+            dot(u, y + dy, 15, NAVY)
+            dot(u, y + dy, 12, col)
+    m = ds["comparison"]
     finish(
         "Count-check",
-        "4 entries, 2 exits",
-        "6 of 6 matched",
-        "20-second synthetic doorway clip",
+        f"{ds['entries']} right, {ds['exits']} left",
+        f"{m['tp']} of {m['tp'] + m['missed']} matched",
+        "Market passage   ·   30 seconds   ·   AI-assisted labels",
     )
 
 
 def queue_card():
     card()
     rect(143, 78, 1014, 339, 25, PANEL, "#38626A", 1.7)
-    x = lambda t: 245 + t * 42
-    y = lambda v: 323 - 35 * v
+
+    def x(t):
+        return 240 + t * 30
+
+    def y(v):
+        return 320 - 18 * v
+
     pts = []
     for frame in queue["frames"]:
         u, v = x(frame["t"]), y(frame["queue"])
         if pts:
             pts.append((u, pts[-1][1]))
         pts.append((u, v))
-    draw.polygon([xy(*p) for p in pts], fill="#17504E")
-    for n in (0, 3, 5):
-        label(str(n), 199, y(n), 27, PALE, 760)
-        if n == 3:
-            for k in range(245, 1080, 20):
+    draw.polygon([xy(*p) for p in pts + [(x(28), 320)]], fill="#17504E")
+    for n in (0, 5, 10):
+        label(str(n), 191, y(n), 27, PALE, 760)
+        if n == 5:
+            for k in range(240, 1080, 20):
                 line([(k, y(n)), (k + 10, y(n))], 2, "#729e9a")
         else:
-            line([(x(0), y(n)), (x(20), y(n))], 1.4, "#305861")
-    for n in range(0, 21, 5):
-        label(f"{n} s", x(n), 362, 24, PALE, 680)
+            line([(x(0), y(n)), (x(28), y(n))], 1.4, "#305861")
+    for n in range(0, 29, 7):
+        label(f"{n} s", x(n), 365, 24, PALE, 680)
     line(pts, 6, MINT)
-    for u in (qs["alerts"][0]["start"], qs["alerts"][0]["end"]):
-        dot(x(u), y(queue["frames"][round(u * 10)]["queue"]), 9, WHITE)
-    label("Alert active", x((8.3 + 15.6) / 2), 111, 26, WHITE, 760)
-    line([(x(8.3), 128), (x(8.3), 115), (x(8.3) + 63, 115)], 2, WHITE)
-    line([(x(15.6), 128), (x(15.6), 115), (x(15.6) - 63, 115)], 2, WHITE)
+    a = qs["alerts"][0]["start"]
+    line([(x(a), 120), (x(a), 318)], 3, WHITE)
+    dot(x(a), y(queue["frames"][round(a * 10)]["queue"]), 9, WHITE)
+    label(f"Alert at {a:.1f} s", x(a) - 25, 115, 30, WHITE, 760, "rm")
+    label("Waiting area", 240, 190, 31, PALE, 660, "lm")
     finish(
-        "Checkout",
-        "5 people at peak",
+        "Waiting-area",
+        f"{qs['peak']} at peak",
         "1 queue alert",
-        "Synthetic clip   ·   3+ people for 2 seconds",
+        "5+ for 2 seconds   ·   Visual peak of 10",
     )
 
 
 def tracking():
     card()
-    for data, txt, x in ((base, "Before", 144), (door, "After", 660)):
-        project, row = panel_frame(data, 7.4, (253, 93, 693, 393), (x, 77, 495, 337.5))
-        line([(project(0.5, 0)[0], 85), (project(0.5, 0)[0], 409)], 6, NAVY)
-        line([(project(0.5, 0)[0], 85), (project(0.5, 0)[0], 409)], 3, WHITE)
+    for data, title, x in ((base, "Before", 144), (door, "After", 660)):
+        crop = (375, 24, 903, 384)
+        project, row = panel_frame(data, 3.9, crop, (x, 77, 495, 337.5))
+        u = project(0.65, 0)[0]
+        line([(u, 85), (u, 409)], 7, NAVY)
+        line([(u, 85), (u, 409)], 3, MINT)
         for tr in row["tracks"]:
-            col = MINT if tr["id"] == 2 else "#FFFFFF"
-            corners(project, tr, col)
-            l, t, r, b = tr["box"]
-            tx, ty = project(0.5 * (l + r), t)
-            rect(tx - 31, ty - 38, 62, 35, 7, NAVY)
-            label(f"#{tr['id']}", tx, ty - 22, 23, col, 800)
-        rect(x + 13, 88, 117, 38, 8, NAVY)
-        label(txt, x + 71, 106, 24, WHITE if data is base else MINT)
+            if not within(tr, crop):
+                continue
+            corners(project, tr, MINT)
+        rect(x + 14, 93, 143, 47, 9, NAVY)
+        label(title, x + 86, 116, 26, WHITE if data is base else MINT)
+        rect(x + 14, 350, 168, 46, 8, NAVY)
+        label(f"{row['entries']} of 2", x + 98, 372, 26, MINT)
     finish(
         "Tracking",
         "Missed crossings",
-        "2 before, 0 after",
-        "Synthetic YOLOX test   ·   Tracker IoU 0.30 → 0.18",
+        f"{bs['comparison']['missed']} before, {ds['comparison']['missed']} after",
+        "YOLOX-Tiny   ·   30 s clip   ·   IoU 0.45 → 0.30",
     )
 
 
