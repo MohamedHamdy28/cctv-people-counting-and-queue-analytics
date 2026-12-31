@@ -1,0 +1,15 @@
+run,camera,t,kind,track,epoch,detail,zone,quality,evidence
+entrance,entrance,1.1,entry,4,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=1.100
+entrance,entrance,2.1,entry,18,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=2.100
+entrance,entrance,2.3,entry,8,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=2.300
+entrance,entrance,3.6,exit,15,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=3.600
+entrance,entrance,4.6,entry,15,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=4.600
+entrance,entrance,4.8,exit,15,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=4.800
+entrance,entrance,7.3,entry,7,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=7.300
+entrance,entrance,7.3,entry,15,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=7.300
+entrance,entrance,8.1,review,7,0,Track lost near line. Check for a missed passage.,camera,review,sample/entrance.mp4#t=8.100
+entrance,entrance,8.2,entry,68,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=8.200
+entrance,entrance,8.2,entry,71,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=8.200
+entrance,entrance,8.3,exit,68,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=8.300
+entrance,entrance,9.0,entry,25,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=9.000
+entrance,entrance,9.4,exit,15,0,Confirmed line transition,line,observed,sample/entrance.mp4#t=9.400

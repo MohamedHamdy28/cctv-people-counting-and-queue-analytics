@@ -1,6 +1,7 @@
 """Build release downloads from an explicit sample-only list. No user recordings."""
 
 from pathlib import Path
+import argparse
 import hashlib
 import re
 import posixpath
@@ -28,7 +29,7 @@ FILES = [
     "sample/comparison.json",
     *(
         f"sample/{name}{suffix}"
-        for name in ("door", "queue")
+        for name in ("door", "queue", "entrance", "checkout")
         for suffix in (
             ".mp4",
             ".json",
@@ -41,6 +42,7 @@ FILES = [
 ]
 ASSETS = [
     "StoreFlow.mp4",
+    "Supermarket.mp4",
     "Comparison.mp4",
     "Pilot.mp4",
     "Entrance.mp4",
@@ -54,7 +56,7 @@ ASSETS = [
 
 def documentation(bundle, name):
     # Resolve source-tree links in the smaller standalone archives.
-    root = "https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/blob/v1.0.0/"
+    root = "https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/blob/v1.1.0/"
 
     def link(match):
         path = match.group(1)
@@ -67,7 +69,7 @@ def documentation(bundle, name):
     bundle.writestr(name, text)
 
 
-def package():
+def package(boxes=False):
     RELEASE.mkdir(exist_ok=True)
     with zipfile.ZipFile(RELEASE / REPLAY, "w", zipfile.ZIP_DEFLATED) as z:
         for f in FILES:
@@ -80,7 +82,7 @@ def package():
         )
         z.writestr(
             "START.txt",
-            "StoreFlow | Masked camera recordings and recorded analytics\n\nExtract everything. From this folder, run make demo or python3 scripts/serve.py demo.\nVisit http://127.0.0.1:9000/ in a browser that can play H.264. Stop with Ctrl+C.\nChoose Market passage, then Track review. Open Stream health for a recorded RTSP failure.\nNo model, camera or account needed. This bundle has no upload service.\n\nFull docs and licensing context at https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics\n",
+            "StoreFlow | Masked camera recordings and recorded analytics\n\nExtract everything. From this folder, run make demo or python3 scripts/serve.py demo.\nVisit http://127.0.0.1:9000/ in a browser that can play H.264. Stop with Ctrl+C.\nChoose Store entrance and Checkout line to inspect real supermarket views. Track review shows the original market test. Open Stream health for a recorded RTSP failure.\nNo model, camera or account needed. This bundle has no upload service.\n\nFull docs and licensing context at https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics\n",
         )
     with zipfile.ZipFile(RELEASE / "Measurements.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for file in [
@@ -103,11 +105,43 @@ def package():
             for v in ["baseline", "adjusted"]:
                 z.write(f"results/{name}-{v}.json")
             z.write(f"fixtures/{name}.json")
-        for name in ["door", "queue"]:
+        STORES = ("entrance", "entrance2", "exit", "checkout", "lane")
+        HOLDOUT = ("lobby", "register")
+        DEV, TEMPORAL, TEST = ("door", "queue"), ("later",), ("normal", "dim", "stress")
+        PROFILES = ("legacy", "tracker", "detail", "crowd", "steady")
+        if boxes:
+            if __package__:
+                from .verify_boxes import check, MODELS
+            else:
+                from verify_boxes import check, MODELS
+            for camera in (*DEV, *TEMPORAL, *TEST, *STORES, *HOLDOUT):
+                for model in MODELS:
+                    path = check(camera, model, Path("outputs"))
+                    z.write(path, "detections/" + path.name)
+        documentation(z, "results/crowd/README.md")
+        for key in (
+            "profiles.json",
+            "scores.json",
+            "crowd.svg",
+            "live-single.json",
+            "live-stuck.json",
+            "live-failure.json",
+            "live-isolated.json",
+        ):
+            z.write("results/crowd/" + key)
+        for camera in (*DEV, *TEMPORAL, *TEST, *STORES, *HOLDOUT):
+            for profile in PROFILES:
+                z.write(f"results/crowd/{camera}-{profile}.json")
+        for camera in (*STORES, *HOLDOUT):
+            z.write(f"fixtures/{camera}.json")
+            z.write(f"configs/{camera}.json")
+        for name in ["door", "queue", "entrance", "checkout"]:
             for ext in ["counts.csv", "events.csv", "summary.json"]:
                 z.write(f"web/sample/{name}-{ext}")
         for f in [
             "docs/evaluation.md",
+            "docs/crowd.md",
+            "docs/supermarkets.md",
             "docs/live.md",
             "docs/footage.md",
             "docs/diagnosis.md",
@@ -128,4 +162,10 @@ def package():
 
 
 if __name__ == "__main__":
-    package()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--boxes",
+        action="store_true",
+        help="Include verified public fixture detections after make evaluate-crowd",
+    )
+    package(parser.parse_args().boxes)

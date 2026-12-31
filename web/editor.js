@@ -10,6 +10,9 @@ const paint = () => geometry(source,config)
 
 function validate(cfg) {
   const {line,zone} = cfg
+  for (const key of ['detail','crowd','steady']) {
+    if (key in cfg && typeof cfg[key] !== 'boolean') throw new Error(key+' must be true or false.')
+  }
   if (!Array.isArray(line) || line.length!==2) throw new Error('Select both line endpoints.')
   if (!Array.isArray(zone) || zone.length<3 || zone.length>32) throw new Error('Select 3 to 32 zone corners.')
   for (const p of line.concat(zone)) {
@@ -57,6 +60,10 @@ function load(next) {
   history.length = 0
   for (const key of ['threshold','hold','initial']) $(key).value = config[key] ?? ''
   $('coverage').checked = config.coverage
+  $('steady').checked = !!config.steady
+  $('crowd').checked = !!(config.detail && config.crowd)
+  $('crowd').indeterminate = !!config.detail !== !!config.crowd
+  updateProfile()
   $('displayName').value = config.name
   sync()
 }
@@ -117,7 +124,15 @@ $('undo').onclick = ()=>{
   config.zone=last.zone
   sync()
 }
-const defaults = ()=>$('uploadPanel').hidden ? run.config : {...run.config,name:'Local recording',coverage:false,initial:null,synthetic:false}
+function updateProfile() {
+  $('customProfile').hidden = !$('crowd').indeterminate
+  $('customProfile').textContent = config.detail ?
+    'Imported YOLOX-M with standard tracking.' : 'Imported YOLOX-Tiny with motion tracking.'
+}
+$('crowd').onchange = updateProfile
+const defaults = ()=>$('uploadPanel').hidden ? run.config : {
+  ...run.config,name:'Local recording',coverage:false,initial:null,synthetic:false,detail:false,crowd:false,steady:false
+}
 $('reset').onclick = ()=>load(defaults())
 $('applyCoords').onclick = ()=>{
   try {
@@ -136,7 +151,8 @@ $('configFile').onchange = async e=>{
   try {
     if (file.size>65536) throw new Error('Choose a JSON file smaller than 64 KiB.')
     const data=JSON.parse(await file.text())
-    const merged=Object.fromEntries(Object.keys(run.config).map(k=>[k,data[k]??run.config[k]]))
+    const base={...defaults(),detail:false,crowd:false,steady:false}
+    const merged=Object.fromEntries(Object.keys(base).map(k=>[k,data[k]??base[k]]))
     if (data.initial===null) merged.initial=null
     load(validate(merged))
   } catch(e) {status('Cannot load configuration. '+e.message)}
@@ -148,7 +164,11 @@ async function settings() {
     if (!$(key).checkValidity()) throw new Error('Enter a valid '+key+' value.')
     config[key]=$(key).value==='' ? null : $(key).valueAsNumber
   }
+  config.steady=$('steady').checked
   config.coverage=$('coverage').checked
+  if (!$('uploadPanel').hidden && !$('crowd').indeterminate) {
+    config.crowd=config.detail=$('crowd').checked
+  }
   config.name=$('displayName').value.trim()
   if (!config.name) throw new Error('Enter a camera name.')
   if ($('coordsLine').value!==JSON.stringify(config.line) || $('coordsZone').value!==JSON.stringify(config.zone))

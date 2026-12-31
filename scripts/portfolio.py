@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 import cv2
 
 ROOT = Path("web/sample")
+CROWD = Path("results/crowd")
 DEST = Path("release")
 PRIVATE = Path(os.getenv("STOREFLOW_HANDOFF", "../StoreFlow-media"))
 NAVY = "#081F27"
@@ -64,9 +65,30 @@ def paste(im, pic, x, y, w, h, rad=14):
 MARKET = "Elekes Andor · Art Market Budapest 2024 (5)"
 WAITING = "Kónya, Boomers & Sieben · Bochum waiting study · 10.34735/ped.2020.2"
 BOTH = "Elekes Andor · Art Market Budapest 2024 (5)    /    Kónya, Boomers & Sieben · Bochum waiting study"
+DVIDS = {
+    "entrance": "McChord · Sidney Lee · Joint Base Lewis-McChord Public Affairs Office",
+    "checkout": "Kirtland · Kiana Pearson & Austin J. Prisbrey · 377th Air Base Wing",
+    "both": "McChord · Sidney Lee    /    Kirtland · Kiana Pearson & Austin J. Prisbrey",
+}
+NOTICE = "The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement."
 
 
 def credit(draw, source):
+    if source in DVIDS:
+        draw.line((48, 632, 1232, 632), LINE, 1)
+        txt(draw, 48, 654, DVIDS[source], 17, PALE, True, maxw=800)
+        txt(
+            draw,
+            1232,
+            654,
+            "DVIDS    /    Public domain · Masked excerpts",
+            17,
+            PALE,
+            True,
+            "rm",
+        )
+        txt(draw, 48, 688, NOTICE, 18, WHITE, False, maxw=1184)
+        return
     txt(draw, 48, 694, source, 16, PALE, False, maxw=818)
     txt(draw, 1232, 694, "CC BY 4.0    /    Masked and adapted", 16, PALE, True, "rm")
 
@@ -219,11 +241,11 @@ def chart(d, x, y, w, h, run, i, key, color):
 class Clip:
     """A single cached frame per camera, shared between paired tracking views."""
 
-    def __init__(self, name, data):
+    def __init__(self, name, data, folder=ROOT):
         if data["synthetic"] or data["fps"] != 10:
             raise ValueError(f"Expected a 10 FPS camera recording for {name}")
         self.cap = cv2.VideoCapture(
-            str(ROOT / (name + ".mp4")), cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 1]
+            str(folder / (name + ".mp4")), cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 1]
         )
         if int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT)) != len(data["frames"]):
             raise ValueError(f"Clip and measurements do not align for {name}")
@@ -242,7 +264,7 @@ class Clip:
         return self.image
 
 
-def direction(draw, line, diagnostic=False):
+def direction(draw, line, diagnostic=False, short=False, offset=False):
     a, b = line
     draw.line([a, b], NAVY, 9)
     draw.line([a, b], MINT, 5)
@@ -251,7 +273,8 @@ def direction(draw, line, diagnostic=False):
     norm = hypot(nx, ny)
     nx, ny = nx / norm, ny / norm
 
-    ratio = 0.5 if diagnostic else 0.89
+    # In the crowd crop keep the arrow beyond the end of the line, clear of tracks.
+    ratio = 1.24 if offset else 0.5 if diagnostic else 0.89
 
     def shift(k, h=0):
         return (
@@ -259,10 +282,13 @@ def direction(draw, line, diagnostic=False):
             round(ratio * a[1] + (1 - ratio) * b[1] + ny * k + nx * h),
         )
 
-    draw.line([shift(0), shift(66)], NAVY, 11)
-    draw.line([shift(0), shift(66)], MINT, 6)
-    draw.polygon([shift(57, 14), shift(57, -14), shift(80)], MINT, NAVY, width=2)
-    x, y = shift(113)
+    base = 30 if short else 57
+    draw.line([shift(0), shift(base + 9)], NAVY, 11)
+    draw.line([shift(0), shift(base + 9)], MINT, 6)
+    draw.polygon(
+        [shift(base, 14), shift(base, -14), shift(base + 23)], MINT, NAVY, width=2
+    )
+    x, y = shift(-30 if short else 113)
     draw.rounded_rectangle((x - 25, y - 20, x + 25, y + 20), 6, fill=NAVY)
     txt(draw, x, y - 1, "IN", 22, MINT, True, "mm")
 
@@ -273,6 +299,14 @@ def crossings(data):
 
 def plural(n, unit):
     return f"{n} {unit}" + ("" if n == 1 else "s")
+
+
+def reference_count(metrics):
+    return metrics["tp"] + metrics["missed"]
+
+
+def unmatched(metrics):
+    return metrics["false"] + metrics["duplicates"]
 
 
 class Story:
@@ -290,6 +324,53 @@ class Story:
             if e["kind"] == "review" and self.center <= e["t"] <= self.center + 1
         )
         self.second = self.nearby("door")[-1]
+
+    def load_examples(self):
+        self.scores = json.loads((CROWD / "scores.json").read_text())
+        for name in ("entrance", "checkout"):
+            self.runs[name] = read(name)
+            self.clips[name] = Clip(name, self.runs[name])
+        self.false_exit = next(
+            e
+            for e in self.scores["entrance"]["crowd"]["errors"]["unmatched"]
+            if e["kind"] == "exit"
+        )
+        for key in ("legacy", "crowd"):
+            data = json.loads((CROWD / f"stress-{key}.json").read_text())
+            self.runs[key] = data
+            if key == "legacy":
+                self.clips["stress"] = Clip("stress", data, Path("fixtures"))
+            elif [r["t"] for r in data["frames"]] != [
+                r["t"] for r in self.runs["legacy"]["frames"]
+            ] or data["config"]["line"] != self.runs["legacy"]["config"]["line"]:
+                raise ValueError(
+                    "Comparison needs synchronized frames and a shared line"
+                )
+        for name, key in [
+            ("entrance", "crowd"),
+            ("checkout", "crowd"),
+            ("stress", "legacy"),
+            ("stress", "crowd"),
+        ]:
+            data = self.runs[key if name == "stress" else name]
+            scores = self.scores[name][key]
+            if len(crossings(data)) != scores["tp"] + unmatched(scores):
+                raise ValueError(f"Different crossing totals for {name} and {key}")
+        labels = json.loads(Path("fixtures/checkout.json").read_text())
+        checkout = self.runs["checkout"]
+        counts = {f["t"]: f["queue"] for f in checkout["frames"]}
+        self.checks = [dict(**r, predicted=counts[r["t"]]) for r in labels["queue"]]
+        metrics = self.scores["checkout"]["crowd"]
+        total_error = sum(abs(r["predicted"] - r["count"]) for r in self.checks)
+        if (
+            not self.checks
+            or len(self.checks) != metrics["samples"]
+            or total_error / len(self.checks) != metrics["mae"]
+            or labels["zone"] != checkout["config"]["zone"]
+        ):
+            raise ValueError(
+                "Regenerate checkout scores for the current zone and sample times"
+            )
 
     def load_drill(self):
         self.live = read("live")
@@ -313,7 +394,10 @@ class Story:
     def view(self, key, t, diagnostic=False):
         data = self.runs[key]
         i = self.index(key, t)
-        frame = self.clips["door" if key == "baseline" else key].get(i)
+        stress = key in ("legacy", "crowd")
+        zone = key in ("queue", "checkout")
+        clip = "stress" if stress else "door" if key == "baseline" else key
+        frame = self.clips[clip].get(i)
         im = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
         cfg = data["config"]
         row = data["frames"][i]
@@ -328,12 +412,12 @@ class Story:
             )
 
         a, b = map(xy, cfg["line"])
-        if key == "queue":
+        if zone:
             pts = [xy(p) for p in cfg["zone"]]
             d.polygon(pts, fill=(123, 235, 198, 44), outline=NAVY, width=8)
             d.polygon(pts, outline=MINT, width=4)
         else:
-            direction(d, [a, b], diagnostic)
+            direction(d, [a, b], diagnostic, short=key == "entrance", offset=stress)
         occupied = []
         low, high = sorted([a[1], b[1]])
         mid = (a[0] + b[0]) // 2
@@ -341,8 +425,14 @@ class Story:
             x, y = xy(tr["box"][:2])
             r, bottom = xy(tr["box"][2:])
             px, py = anchor(tr["box"])
-            if key == "queue":
+            if zone:
                 if not tr["queued"]:
+                    continue
+            elif stress:
+                if px < 430 or px > 865 or py > 353:
+                    continue
+            elif key == "entrance":
+                if not a[0] <= px <= b[0] or py < low - 145:
                     continue
             elif (
                 py < low - 25
@@ -350,7 +440,9 @@ class Story:
                 or abs(px - mid) > (196 if diagnostic else 305)
             ):
                 continue  # Keep the focus on the measured passage.
-            color = MINT
+            color = GOLD if key == "legacy" else MINT
+            if key == "entrance" and tr["id"] == self.false_exit["track"]:
+                color = GOLD
             if diagnostic:
                 if key == "baseline" and tr["id"] == self.fragment:
                     color = GOLD
@@ -359,6 +451,7 @@ class Story:
             if diagnostic:
                 if not low <= py <= low + 0.54 * (high - low):
                     continue  # Center the comparison on the disputed pair.
+            if diagnostic or stress or key == "entrance":
                 trail = []
                 for oldrow in data["frames"][max(0, i - 13) : i + 1]:
                     for tr0 in oldrow["tracks"]:
@@ -367,9 +460,9 @@ class Story:
                 if len(trail) > 1:
                     d.line(trail, NAVY, 8)
                     d.line(trail, color, 4)
-            if key == "queue":
+            if zone or stress or key == "entrance":
                 # Dense groups stay legible with short corner marks and foot anchors.
-                span = min(14, (r - x) // 3)
+                span = min(25 if key in ("entrance", "checkout") else 14, (r - x) // 3)
                 for cx, cy, dx, dy in [
                     (x, y, 1, 1),
                     (r, y, -1, 1),
@@ -385,6 +478,12 @@ class Story:
             d.ellipse(
                 (px - 7, py - 7, px + 7, py + 7), fill=color, outline=NAVY, width=2
             )
+            if (stress or key == "entrance") and any(
+                e["track"] == tr["id"] and 0 <= row["t"] - e["t"] < 0.5
+                for e in crossings(data)
+            ):
+                d.ellipse((px - 15, py - 15, px + 15, py + 15), outline=NAVY, width=6)
+                d.ellipse((px - 14, py - 14, px + 14, py + 14), outline=WHITE, width=3)
             if diagnostic:
                 w = 36
                 ty = max(y - 22, 101)
@@ -395,7 +494,10 @@ class Story:
                 occupied.append((px, ty))
                 d.rounded_rectangle((px - w, ty - 20, px + w, ty + 20), 7, fill=NAVY)
                 txt(d, px, ty - 1, "#" + str(tr["id"]), 26, color, True, "mm")
-        if diagnostic:
+        if stress:
+            # Same crop on both panes. The whole measurement segment stays in view.
+            im = im.crop((300, 0, 940, 360))
+        elif diagnostic:
             left = max(0, min(im.width - 576, mid - 288))
             top = max(0, min(im.height - 324, high - 416))
             im = im.crop((left, top, left + 576, top + 324))
@@ -403,28 +505,163 @@ class Story:
 
     def dual(self, time):
         im, d = frame(
-            "01    /    Camera review",
-            "How much foot traffic? When did the area fill up?",
+            "01    /    Supermarkets    ·    v1.1 Crowd    ·    AI-assisted references",
+            "Can you trust the entrance and checkout counts?",
+            "both",
         )
-        for j, (key, start) in enumerate((("door", 1.8), ("queue", 19.4))):
+        for j, key in enumerate(("entrance", "checkout")):
             x = 48 + 600 * j
-            pic, f = self.view(key, time + start)
-            paste(im, pic, x, 170, 584, 329)
-            self.stamp(d, x + 14, 182, f["t"])
-            txt(d, x, 541, self.runs[key]["name"], 25)
+            pic, f = self.view(key, 0.5 + time / 2 if j else 1 + time)
+            paste(im, pic, x, 162, 584, 329)
+            self.stamp(d, x + 14, 176, f["t"], "0.5×    /    " if j else "")
+            name = "Kirtland   /   Checkout" if j else "McChord   /   Club Store"
+            txt(d, x, 530, name, 25)
             value = (
-                f"{f['entries']} in   /   {f['exits']} out"
-                if not j
-                else f"{f['queue']} in zone"
+                f"{f['queue']} in front zone"
+                if j
+                else f"{f['entries']} in   /   {f['exits']} out"
             )
-            txt(d, x + 584, 541, value, 30, MINT, True, "rm")
-        a = self.runs["door"]["summary"]
-        b = self.runs["queue"]["summary"]
-        caption(
-            d,
-            f"Full clips    /    {plural(a['entries'] + a['exits'], 'passage')} recorded    ·    {b['peak']} people at the zone peak",
-            "Two independent recordings. Check each passage and see when the waiting area triggered an alert.",
+            txt(d, x + 568, 530, value, 28, MINT, True, "rm")
+            score = self.scores[key]["crowd"]
+            evidence = (
+                f"{score['samples']} checks    /    Off by {score['mae']:.2f} people on average"
+                if j
+                else f"10 s clip    /    {score['tp']} of {reference_count(score)} matched    ·    {unmatched(score)} extra crossings"
+            )
+            panel(d, x, 561, 584, 51, 10)
+            txt(d, x + 17, 585, evidence, 22, PALE if j else GOLD, True, maxw=548)
+        return im
+
+    def supermarket(self, i):
+        """Dual teaser, 10 seconds of normal-speed entry, 4 seconds of line at 0.5×."""
+        if i < 70:
+            return self.dual(i / 10)
+        queue = i >= 170
+        key = "checkout" if queue else "entrance"
+        t = (i - 170) / 20 if queue else (i - 70) / 10
+        metrics = self.scores[key]["crowd"]
+        pic, f = self.view(key, t)
+        im, d = frame(
+            "03    /    Kirtland    ·    0.5× speed"
+            if queue
+            else "02    /    McChord    ·    Club Store",
+            "Check the front of the line" if queue else "Why did the system overcount?",
+            key,
         )
+        paste(im, pic, 48, 158, 736, 414)
+        self.stamp(d, 62, 172, f["t"])
+        panel(d, 805, 158, 427, 414)
+        txt(d, 835, 199, "FRONT SECTION" if queue else "INTERIOR ENTRANCE", 19, PALE)
+        for j, (k, label) in enumerate(
+            [("queue", "In zone"), ("peak", "Peak")]
+            if queue
+            else [("entries", "Entries"), ("exits", "Exits")]
+        ):
+            x = 835 + 185 * j
+            txt(d, x, 268, str(f[k]), 68, WHITE if j else MINT)
+            txt(d, x, 327, label, 22, PALE)
+        d.line((835, 360, 1200, 360), LINE, 2)
+        txt(d, 835, 392, "AI-assisted count check", 24)
+        if queue:
+            for j, row in enumerate(self.checks):
+                x = 835 + 93 * j
+                color = MINT if row["predicted"] == row["count"] else GOLD
+                panel(d, x, 425, 80, 80, 8, NAVY)
+                txt(d, x + 40, 445, f"{row['t']:g} s", 16, PALE, True, "mm")
+                txt(
+                    d,
+                    x + 40,
+                    480,
+                    f"{row['predicted']} / {row['count']}",
+                    22,
+                    color,
+                    True,
+                    "mm",
+                )
+            txt(d, 835, 537, "Measured   /   Visual estimate", 19, PALE)
+            message = (
+                "The clip starts with people already waiting. The first check includes tracker startup."
+                if t < 2
+                else "Carts hide shoppers’ feet. This four-second view cannot establish a wait time."
+            )
+        else:
+            txt(
+                d,
+                835,
+                450,
+                f"{unmatched(metrics)} extra crossings",
+                34,
+                GOLD,
+            )
+            txt(
+                d,
+                835,
+                503,
+                f"{metrics['tp']} of {reference_count(metrics)} matched    /    {metrics['missed']} missed",
+                22,
+                WHITE,
+            )
+            txt(d, 835, 541, "Full 10 s clip   ·   Same direction within 1 s", 17, PALE)
+            if t < 2.8:
+                message = "The arrow points inside. The shopper in the foreground is already across."
+            elif t < 6.5:
+                message = f"At {self.false_exit['t']:.1f} s the gold track jumps across the line. The visual check shows no exit."
+            else:
+                message = "Carts hide shoppers’ feet. Test a higher camera angle before using these counts."
+        txt(d, 48, 602, message, 23, WHITE, True, maxw=1184)
+        return im
+
+    def crowd_test(self, t):
+        scores = self.scores["stress"]
+        old, new = scores["legacy"], scores["crowd"]
+        total = reference_count(new)
+        im, d = frame(
+            "04    /    Crowd test    ·    Synchronized replay",
+            f"How many of {total} crossings did each system catch?",
+            WAITING,
+        )
+        for j, key in enumerate(("legacy", "crowd")):
+            x = 48 + j * 600
+            pic, f = self.view(key, t)
+            paste(im, pic, x, 169, 584, 329)
+            self.stamp(d, x + 14, 182, f["t"])
+            color = MINT if j else GOLD
+            txt(
+                d,
+                x,
+                540,
+                "v1.1    /    Crowd" if j else "v1    /    Original",
+                26,
+                color,
+            )
+            txt(
+                d,
+                x + 570,
+                540,
+                f"{f['entries']} in    /    {f['exits']} out",
+                26,
+                WHITE,
+                True,
+                "rm",
+            )
+        if t < 6:
+            caption(
+                d,
+                "The same group crosses the same line in both views.",
+                "This test changes the detector and the tracker together. The arrow marks the entry direction.",
+            )
+        elif t < 11:
+            caption(
+                d,
+                "Follow the white rings as people pass the line.",
+                f"Each ring marks a recorded crossing. All {total} AI-assisted visual labels show movement with the arrow.",
+            )
+        else:
+            caption(
+                d,
+                f"Full clip    /    {old['tp']} of {total} matched in v1    ·    {new['tp']} of {total} in v1.1",
+                f"v1.1 missed {new['missed']} and recorded {unmatched(new)} extra. Both the detector and tracker changed on this 20-second clip.",
+            )
         return im
 
     @staticmethod
@@ -446,7 +683,9 @@ class Story:
             else ("03" if queue else "02")
         )
         im, d = frame(
-            section + "    /    " + ("One camera" if pilot else run["name"]),
+            section
+            + "    /    "
+            + ("One camera" if pilot else run["name"] + "    ·    v1"),
             "Watch the waiting area fill up"
             if queue
             else "Check each direction separately",
@@ -624,7 +863,7 @@ class Story:
 
     def drill(self, t):
         im, d = frame(
-            "05    /    Loopback RTSP test    ·    2× speed",
+            "05    /    Loopback RTSP test    ·    v1    ·    2× speed",
             "Did the second camera keep processing?",
         )
         for j, k in enumerate(("door", "queue")):
@@ -691,7 +930,7 @@ class Story:
 
     def end(self):
         im, d = frame(
-            "06    /    Evidence export",
+            "06    /    Evidence export    ·    v1 examples",
             "Check the event log against the recording",
             WAITING,
         )
@@ -732,12 +971,14 @@ class Story:
             raise ValueError(
                 "Regenerate benchmark scores before rendering the overview"
             )
-        score = scores["held-out"]["adjusted"]
-        incorrect = score["false"] + score["duplicates"]
+        score = self.scores["regression"]
+        old, new = score["legacy"], score["crowd"]
+        if reference_count(old) != reference_count(new):
+            raise ValueError("Regression results need the same reference counts")
         caption(
             d,
-            f"Held-out test    /    {score['tp']} of {score['tp'] + score['missed']} reference crossings matched    ·    {plural(incorrect, 'unmatched prediction')}",
-            "Three clips from the same venues. Verify performance against a manual count at your site.",
+            f"Three clips retested    /    v1 matched {old['tp']} of {reference_count(old)} crossings    ·    v1.1 matched {new['tp']} of {reference_count(new)}",
+            f"AI-assisted references. Extra predictions rose from {unmatched(old)} to {unmatched(new)}. Verify counts at your site.",
         )
         return im
 
@@ -764,7 +1005,7 @@ def overview_frame(story, i):
     if i < 300:
         return story.single("queue", 16.9 + (i - 190) / 10)
     if i < 430:
-        return story.compare(story.center + (i - 362) * 0.02)
+        return story.crowd_test(3 + (i - 300) / 10)
     if i < 530:
         start = story.transition["stopped"] - 3.5
         return story.drill(start + (i - 430) * 0.2)
@@ -779,12 +1020,23 @@ def overview(story):
         yield end
 
 
+def render_retail(story):
+    encode(DEST / "StoreFlow.mp4", overview(story))
+    encode(DEST / "Supermarket.mp4", (story.supermarket(i) for i in range(250)))
+    encode(
+        PRIVATE / "Highlight.mp4", (overview_frame(story, i) for i in range(330, 430))
+    )
+    for filename in ("StoreFlow.mp4", "Supermarket.mp4"):
+        shutil.copyfile(DEST / filename, PRIVATE / filename)
+
+
 def main():
     DEST.mkdir(exist_ok=True)
     PRIVATE.mkdir(parents=True, exist_ok=True)
     s = Story()
     try:
         s.load_drill()
+        s.load_examples()
         if os.getenv("POSTERS_ONLY"):
             for i in [15, 93, 139, 263, 378, 474, 516, 567]:
                 overview_frame(s, i).save(DEST / f"check{i}.png")
@@ -804,10 +1056,10 @@ def main():
         s.compare(s.nearby("door")[-1]["t"]).save(DEST / "Diagnostic.jpg", quality=96)
         encode(DEST / "Entrance.mp4", s.annotated())
         pdf()
-        encode(DEST / "StoreFlow.mp4", overview(s))
+        render_retail(s)
     finally:
         s.close()
-    for filename in ("StoreFlow.mp4", "Comparison.mp4", "Pilot.mp4", "Diagnostic.jpg"):
+    for filename in ("Comparison.mp4", "Pilot.mp4", "Diagnostic.jpg"):
         shutil.copyfile(DEST / filename, PRIVATE / filename)
     shutil.copyfile(DEST / "door-report.pdf", PRIVATE / "Report.pdf")
 

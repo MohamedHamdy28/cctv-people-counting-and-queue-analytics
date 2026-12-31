@@ -1,0 +1,2 @@
+run,camera,t,kind,track,epoch,detail,zone,quality,evidence
+checkout,checkout,2.4,alert,unknown,0,5 in zone. Threshold held since 0.40s.,queue,observed,sample/checkout.mp4#t=2.400

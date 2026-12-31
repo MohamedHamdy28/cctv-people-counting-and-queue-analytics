@@ -4,16 +4,21 @@ export const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => (
   {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]))
 export const clamp = (n, min=0, max=1) => Math.max(min, Math.min(n, max))
 
-const media = {
-  door: 'Elekes Andor · Art Market Budapest 2024 (5)',
-  queue: 'Kónya, Boomers & Sieben · Bochum 2020'
+export const samples = {
+  door: {icon:'camera', source:'Elekes Andor · Art Market Budapest 2024 (5)'},
+  queue: {icon:'queue', zone:true, source:'Kónya, Boomers & Sieben · Bochum 2020'},
+  entrance: {icon:'entry', dow:true, source:'McChord Commissary Club Store · Sidney Lee via DVIDS'},
+  checkout: {icon:'cart', zone:true, dow:true, source:'Kirtland AFB Commissary · Kiana Pearson and Austin J. Prisbrey via DVIDS'}
 }
 
 // Only attribute the bundled sources. Local site recordings retain their own provenance.
 export function credits(...ids) {
-  const names = ids.map(id=>media[id]).filter(Boolean)
-  $('credits').hidden = !names.length
-  $('authors').textContent = names.join('  /  ')
+  const items = ids.filter(id=>Object.hasOwn(samples,id)).map(id=>samples[id])
+  const dow = items.some(item=>item.dow)
+  $('credits').hidden = !items.length
+  $('authors').textContent = items.map(item=>item.source).join('  /  ')
+  $('creditLink').textContent = dow ? 'Source credits' : 'CC BY 4.0 credits'
+  $('endorsement').hidden = !dow
 }
 
 export function clock(t, fraction=false) {
@@ -78,6 +83,7 @@ const paths = {
   chart:'M5 20V12M12 20V4M19 20V8',
   document:'M5 3H14L19 8V21H5Z M14 3V8H19 M9 12H15 M9 16H15',
   queue:'M3 6H21 M3 12H17 M3 18H12',
+  cart:'M2 4H5L8 16H19L22 7H6 M10 20A1 1 0 1 1 8 20A1 1 0 1 1 10 20 M19 20A1 1 0 1 1 17 20A1 1 0 1 1 19 20',
   shield:'M4 6L12 3L20 6V11Q20 17 12 21Q4 17 4 11Z M9 12L11 14L15 10',
   forward:'M4 12H20 M14 6L20 12L14 18'
 }

@@ -55,9 +55,11 @@ def check(page, url, capture, analyze):
         return [str(frame[k]) for k in ("entries", "exits")]
 
     door, queue = sample("door"), sample("queue")
+    entrance, checkout = sample("entrance"), sample("checkout")
+    cameras = (door, queue, entrance, checkout)
     compare, baseline = sample("comparison"), sample("baseline")
     live = sample("live")
-    assert not any(d.get("synthetic") for d in (door, queue, baseline, live))
+    assert not any(d.get("synthetic") for d in (*cameras, baseline, live))
     page.set_default_timeout(45000)
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -80,6 +82,9 @@ def check(page, url, capture, analyze):
             "getComputedStyle(document.documentElement).getPropertyValue('--base').trim() === '#081f27'"
         )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.locator("#cameras button span").evaluate_all(
+            "(nodes)=>nodes.slice(0,4).every(el=>el.scrollWidth<=el.clientWidth+1)"
+        )
 
     def shot(name):
         verify_width()
@@ -127,6 +132,74 @@ def check(page, url, capture, analyze):
         assert page.text_content("#editStatus")
         page.click("#reset")
         page.keyboard.press("Escape")
+
+    def check_report(key):
+        page.click("#export")
+        links = page.locator("#exportList a")
+        assert links.evaluate_all("nodes=>nodes.map(a=>a.getAttribute('href'))") == [
+            f"sample/{key}-{filename}"
+            for filename in ("report.html", "events.csv", "counts.csv", "summary.json")
+        ]
+        with page.expect_download() as download:
+            links.first.click()
+        assert (
+            download.value.path().read_bytes()
+            == (WEB / "sample" / f"{key}-report.html").read_bytes()
+        )
+
+    def store_camera(recording, site):
+        key = recording["id"]
+        page.click(f"[data-id={key}]")
+        settled()
+        assert page.inner_text("#mode") == "Recorded replay"
+        assert page.inner_text("#cameras [aria-pressed=true]") == recording["name"]
+        assert site in page.inner_text("#credits")
+        assert page.get_attribute("#creditLink", "href") == "CREDITS.txt"
+        assert page.inner_text("#endorsement") == (
+            "The appearance of U.S. Department of War (DoW) visual information "
+            "does not imply or constitute DoW endorsement."
+        )
+        assert "AI-assisted check" in page.inner_text("#metrics")
+        shot(key)
+        scrub(recording["duration"])
+        frame = recording["frames"][-1]
+        expected = (
+            [str(frame["queue"]), str(frame["peak"])]
+            if key == "checkout"
+            else counts_at(recording, recording["duration"])
+        )
+        assert page.locator(".metric strong").all_inner_texts()[:2] == expected
+        check_report(key)
+        page.goto(url.rstrip("/") + f"/?camera={key}&t=0.5")
+        settled()
+        assert page.get_attribute("#cameras [aria-pressed=true]", "data-id") == key
+        assert abs(page.locator("#video").evaluate("v=>v.currentTime") - 0.5) < 0.02
+
+    def upload_profile():
+        assert not page.is_checked("#crowd")
+        assert "make crowd-model" in page.inner_text("#modelHelp")
+        page.check("#crowd")
+        page.check("#steady")
+        with page.expect_download() as result:
+            page.click("#save")
+        profile = result.value.path().read_bytes()
+        assert all(
+            json.loads(profile)[k] is True for k in ("detail", "crowd", "steady")
+        )
+        page.click("#reset")
+        assert not page.is_checked("#crowd")
+        page.set_input_files(
+            "#configFile",
+            {"name": "camera.json", "mimeType": "application/json", "buffer": profile},
+        )
+        page.wait_for_selector("#crowd:checked")
+        assert page.is_checked("#steady")
+        page.uncheck("#steady")
+        page.uncheck("#crowd")
+        with page.expect_download() as result:
+            page.click("#save")
+        config = json.loads(result.value.path().read_text())
+        assert not any(config.get(k) for k in ("detail", "crowd", "steady"))
 
     page.goto(url)
     settled()
@@ -180,18 +253,15 @@ def check(page, url, capture, analyze):
         assert "Alert active" in page.text_content("#metrics")
     else:
         assert "No matching" in page.inner_text("#events")
-    page.click("#export")
-    with page.expect_download() as download:
-        page.locator("#exportList a").first.click()
-    assert (
-        download.value.path().read_bytes()
-        == (WEB / "sample/queue-report.html").read_bytes()
-    )
+    check_report("queue")
+    store_camera(entrance, "McChord")
+    store_camera(checkout, "Kirtland")
     page.click("#compare")
     page.wait_for_selector("#oldTotals")
     settled()
     adjusted_id = compare.get("camera") or baseline["config"]["id"]
-    adjusted = queue if adjusted_id == "queue" else door
+    adjusted = next(c for c in cameras if c["id"] == adjusted_id)
+    assert page.locator("#endorsement").is_hidden()
     # Show the first frame where the reported discrepancy is visible in running totals.
     evidence = next(
         (
@@ -251,7 +321,9 @@ def check(page, url, capture, analyze):
     for width, height in [
         (1366, 768),
         (1024, 768),
+        (961, 700),
         (768, 1024),
+        (721, 900),
         (390, 844),
         (320, 700),
     ]:
@@ -261,9 +333,16 @@ def check(page, url, capture, analyze):
         if width == 390:
             shot("mobile")
         if width == 320:
-            page.click("[data-id=queue]")
-            settled()
-            verify_width()
+            for key in ("entrance", "checkout", "queue"):
+                page.click(f"[data-id={key}]")
+                settled()
+                verify_width()
+            if analyze:
+                page.click("#upload")
+                assert page.eval_on_selector(
+                    "#editor", "el=>el.scrollWidth<=el.clientWidth"
+                )
+                page.keyboard.press("Escape")
             page.click("#compare")
             settled()
             verify_width()
@@ -273,12 +352,13 @@ def check(page, url, capture, analyze):
     if analyze:
         page.set_viewport_size({"width": 1366, "height": 768})
         page.click("#replay")
-        page.click("[data-id=door]")
+        page.click("[data-id=checkout]")
         settled()
         page.click("#upload")
         page.click("#reset")
         assert not page.is_checked("#coverage")
         assert page.input_value("#initial") == ""
+        upload_profile()
         # A short, silent excerpt keeps optional inference bounded.
         start = next(e["t"] for e in door["events"] if e["kind"] in ("entry", "exit"))
         start = max(0, min(start - 1, door["duration"] - 2))
@@ -332,7 +412,13 @@ def check(page, url, capture, analyze):
         assert page.inner_text("#mode") == "Local recording"
         assert page.locator("#credits").is_hidden()
         assert "Unknown" in page.inner_text("#metrics")
-        assert page.locator("#cameras button").count() == 3
+        assert page.locator("#cameras button").count() == len(cameras) + 1
+        assert not any(
+            recording["config"].get(k) for k in ("detail", "crowd", "steady")
+        )
+        for width in (961, 721, 390, 320):
+            page.set_viewport_size({"width": width, "height": 768})
+            verify_width()
     assert not errors, errors
     print(
         "Playback, metrics, event filters, overlays, calibration, exports, comparison, recovery and viewport checks passed."

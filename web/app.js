@@ -1,4 +1,4 @@
-import {$, api, esc, clock, indexAt, clamp, readJSON, toast, icon, initControls, credits} from './ui.js'
+import {$, api, esc, clock, indexAt, clamp, readJSON, toast, icon, initControls, credits, samples} from './ui.js'
 import {drawFrame, chart} from './draw.js'
 import {openEditor} from './editor.js'
 import {openHealth, closeHealth} from './monitor.js'
@@ -23,7 +23,7 @@ function exportMenu(title, links) {
 
 function direction(kind) {
   if (!['entry','exit'].includes(kind)) return labels[kind]?.[0] || 'Review'
-  if (['door','queue'].includes(run.id)) return kind==='entry' ? 'Along arrow' : 'Against arrow'
+  if (Object.hasOwn(samples,run.id)) return kind==='entry' ? 'Along arrow' : 'Against arrow'
   return labels[kind][0]
 }
 
@@ -60,24 +60,34 @@ function highlight(t) {
   }
 }
 
+function countCheck() {
+  const score = run.summary?.comparison
+  if (!score || !['entrance','checkout'].includes(run.id)) return ''
+  const detail = run.id === 'entrance'
+    ? score.tp+' of '+(score.tp+score.missed)+' matched · '+(score.false+score.duplicates)+' extra. Review cart overlaps before using totals.'
+    : score.mae.toFixed(2)+' people mean absolute error over '+score.samples+' samples, including startup. Front section only.'
+  return '<div class="caption"><b class="gold">Full clip · AI-assisted check</b><span>'+esc(detail)+'</span></div>'
+}
+
 function metrics(f) {
-  const items = active==='queue' ? [
+  const sample = samples[run.id]
+  const items = sample?.zone ? [
     ['people','In zone',f.queue],['chart','Peak',f.peak],
     ['history','Peak time',f.peak ? clock(f.peak_t,true) : '—'],['eye','Visible',f.visible]
   ] : [
-    ['entry',active==='door'?'Along arrow':'Entries',f.entries],['exit',active==='door'?'Against arrow':'Exits',f.exits],
+    ['entry',sample?'Along arrow':'Entries',f.entries],['exit',sample?'Against arrow':'Exits',f.exits],
     ['eye','Visible',f.visible],['people','In zone',f.queue]
   ]
-  const caption = active==='queue' ?
+  const caption = sample?.zone ?
     icon(f.alert?'alert':'history')+' <b>'+f.above.toFixed(1)+' s</b> at '+run.config.threshold+'+ people · '+
     (f.alert?'<b class="gold">Alert active</b>':'Hold '+run.config.hold+' s') :
-    active==='door' ?
+    sample ?
     icon('flip')+' Total crossings <b>'+(f.entries+f.exits)+'</b> · Net flow <b>'+(f.entries>f.exits?'+':'')+(f.entries-f.exits)+'</b>' :
     icon('shield')+' Net flow <b>'+(f.entries>f.exits?'+':'')+(f.entries-f.exits)+'</b> · Occupancy '+
     (f.occupancy==null?'<b class="gold">Unknown</b>':'<b>'+f.occupancy+' est.</b>')
   $('metrics').innerHTML = '<div class="numbers">'+items.map(([name,title,n])=>
     '<div class="metric"><span>'+icon(name)+title+'</span><strong>'+esc(n??'—')+'</strong></div>').join('')+
-    '</div><div class="caption">'+caption+'</div>'
+    '</div><div class="caption">'+caption+'</div>'+countCheck()
 }
 
 function review() {
@@ -152,7 +162,7 @@ function seek(t, event=null) {
 
 function initialPosition(item) {
   if (view==='compare') return issue.t
-  if (active==='queue') {
+  if (samples[item.id]?.zone) {
     const {peak,peak_t} = item.frames.at(-1)
     return item.frames.find(f=>f.queue===peak && f.alert)?.t ?? peak_t ?? 0
   }
@@ -196,7 +206,7 @@ async function loadVideo(initial) {
     $('problem').textContent = 'Video unavailable. Check the MP4 file and browser codec support.'
   }
   // The bundled demo also works on simple HTTP servers without Range support.
-  if (['door','queue'].includes(run.id)) {
+  if (Object.hasOwn(samples,run.id)) {
     try {
       const reply = await fetch(run.video)
       if (!reply.ok) throw new Error()
@@ -239,7 +249,7 @@ function show(mode, key=active, initial) {
   run = cameras.get(mode==='compare' ? comparisonCamera : active)
   if (!run && mode==='compare') run = cameras.get('door')
   discontinuities = run.events.filter(e=>['gap','recovery'].includes(e.kind))
-  const sample = ['door','queue'].includes(run.id)
+  const sample = Object.hasOwn(samples,run.id)
   credits(sample && !run.synthetic ? run.id : null)
   $('mode').textContent = run.synthetic ? 'Synthetic replay' : sample ? 'Recorded replay' : 'Local recording'
   $('after').dataset.feed = mode==='compare'?'comparison':run.id
@@ -260,7 +270,7 @@ function show(mode, key=active, initial) {
   } else {
     $('cameras').innerHTML = Array.from(cameras,([id,item])=>
       '<button title="'+esc(item.name)+'" data-id="'+esc(id)+'" aria-pressed="'+(id===key)+'">'+
-      icon(id==='queue'?'queue':'camera')+'<span>'+esc(item.name)+'</span></button>').join('')
+      icon(samples[id]?.icon || 'camera')+'<span>'+esc(item.name)+'</span></button>').join('')
     $('filter').querySelector('[value=entry]').textContent = sample?'Along arrow':'Entries'
     $('filter').querySelector('[value=exit]').textContent = sample?'Against arrow':'Exits'
     $('filter').value = 'all'
@@ -305,7 +315,7 @@ function init() {
   $('upload').onclick = () => {
     video.pause()
     openEditor(cameras.get(active),true,async result=>{
-      for (const key of cameras.keys()) if (!['queue','door'].includes(key)) cameras.delete(key)
+      for (const key of cameras.keys()) if (!Object.hasOwn(samples,key)) cameras.delete(key)
       cameras.set(result.id,result)
       show('replay',result.id)
     })
@@ -378,10 +388,11 @@ function init() {
 
 async function start() {
   init()
-  const keys = ['door','queue']
+  const keys = Object.keys(samples)
   const items = await Promise.all(keys.map(k=>readJSON('sample/'+k+'.json')))
   items.forEach((item,i)=>cameras.set(keys[i],item))
-  active = initialParams.get('camera')==='queue'?'queue':'door'
+  const requested = initialParams.get('camera')
+  active = cameras.has(requested) ? requested : 'door'
   const id = initialParams.get('run')
   if (api && id && /^[\w-]+$/.test(id)) {
     try {

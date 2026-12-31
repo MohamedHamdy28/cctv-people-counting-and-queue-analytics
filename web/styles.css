@@ -73,6 +73,8 @@ nav button[aria-pressed=true]::after { content: ''; position: absolute; inset: a
 .selector button { color: var(--muted); padding: 9px 16px; font-size: 14px; font-weight: 700; max-width: 100% }
 .selector button span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; max-width: 200px }
 .selector button[aria-pressed=true] { color: var(--mint); background: #1b4147; box-shadow: 0 1px 5px #0002 }
+.selector:has(:nth-child(5)) button { padding-inline: 10px }
+.selector:has(:nth-child(5)) button span { max-width: 150px }
 .tools { gap: 10px; flex-wrap: wrap }
 #analysis { display: grid; grid-template-columns: minmax(0, 2.33fr) minmax(330px, 1fr); gap: var(--gap) }
 #analysis.comparison { grid-template-columns: 100% }
@@ -202,6 +204,9 @@ dd { color: var(--muted) }
   .metric { gap: 6px }
   .event { padding-block: 9px }
   .feed-row .caption { flex-wrap: wrap }
+  .selector button { padding-inline: 11px }
+  .selector:has(:nth-child(5)) button { padding-inline: 7px; font-size: 13px; gap: 5px }
+  .selector:has(:nth-child(5)) button span { max-width: 110px }
 }
 @media(max-width: 960px) {
   .header-inner { height: auto; flex-wrap: wrap; gap: 0; padding-top: 14px }
@@ -211,8 +216,13 @@ dd { color: var(--muted) }
   #log { align-self: stretch }
   .toolbar { gap: 12px }
   .controls { gap: 12px }
-  .selector button { padding-inline: 12px }
+  .selector { width: 100%; display: grid; grid-auto-columns: minmax(0,1fr); grid-auto-flow: column }
+  .selector button { padding-inline: 7px; min-width: 0 }
+  .tools { margin-left: auto }
   .edit-tools .outline { padding-inline: 10px }
+}
+@media(min-width: 721px) and (max-width: 770px) {
+  .selector:has(> :nth-child(5)) svg { display: none }
 }
 @media(max-width: 720px) {
   :root { --gap: 12px }
@@ -222,8 +232,10 @@ dd { color: var(--muted) }
   .header-inner :is(.outline,.primary) { min-height: 35px; font-size: 12px; gap: 5px }
   .header-inner .badge { font-size: 11px }
   .toolbar { margin-block: 14px }
-  .selector { width: 100% }
-  .selector button { flex: 1; min-width: 118px; font-size: 13px; padding: 8px 9px }
+  .selector { grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-flow: row }
+  .selector button { font-size: 13px; padding: 8px 6px }
+  .selector button:nth-child(5) { grid-column: 1 / -1 }
+  .selector:has(:nth-child(5)) button span { max-width: 100% }
   .tools { margin-left: auto; gap: 8px }
   .tools button { min-height: 34px; font-size: 12.5px; padding-inline: 10px }
   nav { justify-content: space-around; gap: 6px; height: 44px }
@@ -287,7 +299,7 @@ dd { color: var(--muted) }
   .header-inner :is(.outline,.primary) { padding-inline: 9px }
   .toolbar { gap: 12px }
   .tools button { font-size: 12px }
-  .selector button { min-width: 108px; gap: 6px }
+  .selector button { gap: 6px }
   #speed { width: 47px }
   .metric { padding-inline: 4px }
   .legend span::before { width: 9px }
@@ -297,8 +309,12 @@ dd { color: var(--muted) }
 
 #uploadPanel { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
 #uploadPanel :is(input,label) { max-width: 100% }
+#uploadPanel label:has([type=checkbox]) { display: flex; align-items: center; gap: 6px }
+#uploadPanel small { width: 100%; color: var(--dim) }
+#uploadPanel :is(code,b) { color: var(--mint) }
 
 #credits { width: 100%; font-size: 11.5px; line-height: 1.6; color: var(--dim) }
+#endorsement { display: block }
 #credits a { color: var(--muted); font-weight: 650; text-decoration: underline; text-underline-offset: 3px }
 #credits a:hover { color: var(--mint) }
 #eventBadge { max-width: 52%; white-space: normal; text-align: right; font-size: clamp(10px, 1vw, 13px) }
