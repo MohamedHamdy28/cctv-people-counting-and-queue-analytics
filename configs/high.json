@@ -1,0 +1,1 @@
+{"id":"high","name":"Elevated housewares aisle","line":[[0.95,0.8],[0.05,0.8]],"zone":[[0.05,0.5],[0.95,0.5],[0.95,0.8],[0.05,0.8]],"threshold":3,"hold":2.0,"initial":null,"coverage":false,"max_missed":6,"confirm":2,"confidence":0.3,"low":0.08,"scale":416,"iou":0.3,"anchor":1.0,"deadband":0.012,"enter_s":0.3,"exit_s":0.4,"synthetic":false}

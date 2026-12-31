@@ -1,0 +1,17 @@
+# Longer recordings
+
+The two public recordings are independent of the earlier tuning and cart investigation. An AI assistant drew the line and polygon and marked passage times and one-second samples by inspecting footage before inference. These are estimates. Counts are local to the marked region. The datasets have no identity labels, permission to identify customers or evidence of a commercial deployment. Source media rights remain with their respective owners.
+
+## Carts • supermarket entrance
+
+[Shopping carts, Christmas Shopping Centre in Ljubljana, part 2](https://commons.wikimedia.org/wiki/Special:Redirect/page/75045011), Barbara Rezar Grilc, Sounds of Changes, 13 December 2017. Sound recording by Dušan Oblak and photography by Irena Marušič. The video is available under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Source WebM SHA-256 `e03fc758c6f7d354b4208e74b9c56381b246afd3eb1b4049c6f02a7ae81e579f`. The excerpt and its annotated presentation retain this attribution. The original audio and photography are excluded.
+
+The fixed shot at an Interspar entrance at Citypark, Ljubljana shows shoppers using the entry gates while rows of carts move in front of them. The lens is roughly at customer height. This gives a longer test of carts with the entrance in view. It is not an overhead camera. The original fade and quiet periods are retained. Resample the first 62 seconds to 6 fps and 960 × 540, crop 768 × 432 from (0, 26), apply a horizontal privacy band with feathered Gaussian blur over heads, expand it upward at the close approach around 33–36 seconds and rescale to 960 × 540. Remove metadata. Encode silent H.264. Use the frozen [clip](../fixtures/carts.mp4), [geometry](../configs/carts.json) and [labels](../fixtures/carts.json) for exact comparisons.
+
+The gate joins x = 408 and 64 at y = 282 on the intermediate frame, at the base of the entrance posts. Inward movement is away from the camera. The approach strip extends to y = 320 and includes lateral traffic. Eight estimated entries include three close together during the first four seconds. A shopper beyond the line as the shot opens and people pushing nested carts sideways do not constitute new entries. The opening fade, near-simultaneous movement and occlusion of shoes make the initial count particularly uncertain.
+
+## High • elevated retail aisle
+
+Intel IoT Dev Kit [store-aisle-detection.mp4](https://github.com/intel-iot-devkit/sample-videos/blob/7e3b6af86fe14634c6731d945d93c191d6ddedfc/store-aisle-detection.mp4), contributed by Cheston Contaoi. [Repository terms](https://github.com/intel-iot-devkit/sample-videos/blob/57978890822836f2b4743852f04f62fc511757e4/LICENSE) provide [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source SHA-256 `3526fee39cac70d6366471e4324a6d63b337c8f8ab99c015521bee0d60ed6e04`. The first 65 seconds of the fixed shot are resized from 720 × 404 to 960 × 540 at 5 fps. Changes include feathered elliptical head masks over a downsampled, blurred image, H.264 encoding and removal of source metadata. Video only.
+
+Six shoppers pass the near edge of a housewares display, moving away from the camera. The [labels](../fixtures/high.json) estimate the lower shoe position and the [zone](../configs/high.json) covers the middle of both aisles. The near shopper and the left display occasionally hide feet. This [recording](../fixtures/high.mp4) tests an elevated perspective. It has no carts, checkout or confirmed supermarket provenance. Whether the scene was staged is unknown.

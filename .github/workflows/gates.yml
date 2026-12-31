@@ -1,0 +1,71 @@
+name: Check the two longer public recordings
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  infer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        scene: [carts, high]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      SCENE: ${{ matrix.scene }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: make setup crowd-model
+      - name: Run YOLOX-M once and check numeric output
+        run: |
+          .venv/bin/python - <<'PY'
+          import os
+          from pathlib import Path
+          from storeflow.benchmark import detect
+          from scripts.verify_boxes import check, MODELS
+          scene = os.environ["SCENE"]
+          print(detect(scene, True, fresh=True)["timing"])
+          check(scene, MODELS[1], Path("outputs"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guard-${{ matrix.scene }}
+          path: outputs/v11-*.json
+          if-no-files-found: error
+          retention-days: 5
+  preserve:
+    needs: infer
+    if: github.ref == 'refs/heads/main' && github.repository == 'MohamedHamdy28/cctv-people-counting-and-queue-analytics'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: guard-*
+          path: boxes
+          merge-multiple: true
+      - name: Keep only numeric evidence for the two public fixtures
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.verify_boxes import check, MODELS
+          files = {check(n, MODELS[1], Path("boxes")) for n in ("carts", "high")}
+          assert files == set(Path("boxes").iterdir())
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tree=$(for path in boxes/v11-*.json; do
+            printf '100644 blob %s\t%s\n' "$(git hash-object -w "$path")" "$(basename "$path")"
+          done | git mktree)
+          sha=$(git commit-tree "$tree" -m "YOLOX-M evidence for the long public recordings")
+          git push origin "$sha:refs/tags/storeflow-boxes-$GITHUB_RUN_ID"

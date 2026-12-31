@@ -35,11 +35,12 @@ def check(name, model, root=None):
     media = obj["artifact"]
     assert set(media) == {"w", "h", "duration", "fps", "rows"}
     rows = media["rows"]
+    fps = {"carts": 6, "high": 5}.get(name, 10)
     assert (media["w"], media["h"], media["fps"], media["duration"]) == (
         960,
         540,
-        10,
-        len(rows) / 10,
+        fps,
+        len(rows) / fps,
     )
     timing = obj["timing"]
     assert set(timing) == {
@@ -55,7 +56,7 @@ def check(name, model, root=None):
     assert all(math.isfinite(v) for k, v in timing.items() if k != "cpu")
     assert timing["frames"] == len(rows)
     for i, (t, dets) in enumerate(rows):
-        assert t == i / 10 and isinstance(dets, list)
+        assert t == round(i / fps, 6) and isinstance(dets, list)
         for d in dets:
             assert isinstance(d, list) and len(d) == 5 and all(0 <= v <= 1 for v in d)
     print(name, model[:8], len(rows))

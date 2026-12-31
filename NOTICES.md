@@ -24,3 +24,7 @@ A [maintainer discussed Apache 2.0 for a backbone package](https://github.com/Me
 The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.
 
 [Supermarket sources, credits and changes](docs/supermarkets.md) cover McChord, March ARB, Kirtland, Camp Humphreys, Camp Pendleton and two archival USDA excerpts. DVIDS and the archive designate these works as public domain. Follow the linked usage conditions, preserve the notices, and review applicable privacy, trademark and likeness rights separately.
+
+### Longer public recordings
+
+[Recording details and modifications](docs/recordings.md) cover the muted, masked adaptations of Barbara Rezar Grilc’s [Shopping carts](https://commons.wikimedia.org/wiki/Special:Redirect/page/75045011) for Sounds of Changes ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)) and Intel IoT Dev Kit / Cheston Contaoi's [store aisle](https://github.com/intel-iot-devkit/sample-videos/blob/7e3b6af86fe14634c6731d945d93c191d6ddedfc/store-aisle-detection.mp4) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Credit the original creators and indicate changes, including sampling, redaction, cropping and annotation. No endorsement or separate rights to likenesses or marks are implied.
