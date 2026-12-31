@@ -25,7 +25,7 @@ from .engine import Config, Engine
 from .detector import Detector, SHA256
 from . import live_correction
 from .live_reader import Reader, STALE_S
-from .live_sim import Simulator, VERSION
+from .live_sim import Simulator, STREAM_FPS, VERSION
 
 
 OUT = Path("outputs")
@@ -289,9 +289,11 @@ def snapshot(run, cams, clock, notices, demo, mode, duration):
         started_utc=clock.utc(0),
         updated_utc=clock.utc(duration),
         duration=duration,
-        synthetic=demo,
+        synthetic=any(cam.cfg.synthetic for cam in cams.values()),
+        source="loopback-recordings" if demo else "camera",
         mode=mode,
-        allow_reconciliation=mode == "live" and cams["door"].can_correct,
+        allow_reconciliation=mode == "live"
+        and any(cam.can_correct and cam.cfg.coverage for cam in cams.values()),
         cameras=cameras,
         timeline=timeline,
         summary=summarize(timeline, cameras),
@@ -346,11 +348,14 @@ def benchmark(args, cams, data, sim, peak):
         backend=f"ONNX Runtime {onnxruntime.__version__} CPU",
         model_sha256=SHA256,
         input_size=416,
+        resize_long_side=cams["door"].cfg.scale,
         warmup_calls=WARMUP,
         simulator=VERSION if sim else None,
-        source_fps=4 if sim else None,
+        source_fps=sim.fps if sim else None,
+        source=data["source"],
+        recording_sha256=sim.hashes if sim else None,
         stretch=sim.stretch if sim else None,
-        synthetic=args.demo,
+        synthetic=data["synthetic"],
         fault="stuck" if args.stuck else "stop" if args.failure else None,
         peak_rss_mib=round(peak[0] / 2**20, 2),
         peak_disk_mib=round(peak[1] / 2**20, 2),
@@ -371,9 +376,9 @@ def run(args, stack, done):
     for n, c in configs.items():
         if c.id != n:
             raise ValueError("Camera id must match its configuration filename")
-        if not args.demo and c.synthetic:
+        if c.synthetic:
             raise ValueError(
-                "Provide site geometry with synthetic=false using --config-dir"
+                "Use the real recording or site configuration with synthetic=false"
             )
         (OUT / f"{n}.jpg").unlink(missing_ok=True)
 
@@ -383,10 +388,10 @@ def run(args, stack, done):
     sim = None
     if args.demo:
         print(
-            "Preparing two-way synthetic clips for real-time RTSP playback...",
+            "Preparing recorded footage for forward RTSP playback...",
             flush=True,
         )
-        sim = Simulator(stack, names, args.duration)
+        sim = Simulator(stack, names, args.duration, fps=args.demo_fps)
         sim.start()
         urls = sim.urls
     else:
@@ -500,9 +505,18 @@ def run(args, stack, done):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--demo", action="store_true", help="Use only local synthetic fixtures"
+        "--demo",
+        action="store_true",
+        help="Publish the bundled recordings over local RTSP",
     )
     parser.add_argument("--single", action="store_true", help="Door only")
+    parser.add_argument(
+        "--demo-fps",
+        type=int,
+        choices=(3, 4),
+        default=STREAM_FPS,
+        help="Frames per second for each local recording, default 3",
+    )
     parser.add_argument(
         "--publish-sample",
         action="store_true",

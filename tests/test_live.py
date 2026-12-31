@@ -8,7 +8,7 @@ from time import monotonic
 import numpy as np
 import pytest
 
-from storeflow import live
+from storeflow import live, live_sim
 from storeflow.engine import Config, Engine
 from storeflow.live_reader import Deduplicator, Reader, authorized_url
 
@@ -92,6 +92,74 @@ def test_replay_cannot_add_alerts_or_bridge_a_gap():
     assert [e["kind"] for e in engine.events] == ["alert", "gap", "clear", "recovery"]
 
 
+@pytest.mark.parametrize("length, factor", [(20, 6.45), (30, 4.3), (140, 1)])
+@pytest.mark.parametrize("fps", [3, 4])
+def test_publisher_only_advances_the_recording(length, factor, fps, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        live_sim.subprocess, "check_output", lambda command: str(length)
+    )
+    monkeypatch.setattr(
+        live_sim.subprocess, "run", lambda command, check: calls.append(command)
+    )
+    assert live_sim.prepare("source.mp4", "test.mp4", 125, fps) == factor
+    (args,) = calls
+    assert args.count("-i") == 1 and "-stream_loop" not in args
+    assert args[args.index("-vf") + 1] == (
+        f"settb=AVTB,setpts={factor:.8f}*(PTS-STARTPTS),fps={fps}"
+    )
+    assert "-an" in args and args[args.index("-map_metadata") + 1] == "-1"
+
+
+@pytest.mark.parametrize("fps", [3, 4])
+def test_resume_seeks_to_the_next_keyframe(fps, monkeypatch):
+    from contextlib import ExitStack
+
+    launched = []
+    monkeypatch.setattr(
+        live_sim.subprocess,
+        "Popen",
+        lambda args, **kwargs: launched.append(args),
+    )
+    sim = live_sim.Simulator.__new__(live_sim.Simulator)
+    sim.stack = ExitStack()
+    sim.fps = fps
+    sim.files = {"door": "recording.mp4"}
+    sim.urls = {"door": TEST_URL}
+    sim.children = {}
+    sim.restored = {"door": threading.Event()}
+    offset = 37.12
+    sim.publish("door", offset)
+    (call,) = launched
+    start = float(call[call.index("-ss") + 1])
+    assert offset <= start < offset + live_sim.KEYFRAME_INTERVAL / fps
+    frame = start * fps / live_sim.KEYFRAME_INTERVAL
+    assert frame == pytest.approx(round(frame))
+
+
+def test_uncovered_recording_stays_unknown_even_with_a_start_count(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(live, "OUT", tmp_path)
+    settings = config().model_copy(update={"coverage": False, "initial": 5})
+    clock = live.Clock()
+    cam = live.Camera(
+        "door", settings, TEST_URL, lambda img: [], threading.Event(), clock, "test"
+    )
+    cam.can_correct = True
+    cam.frames.append(cam.engine.step(0, []))
+    cam.engine.gap(1)
+    cam.engine.recover(2)
+    cam.frames.append(cam.engine.step(2, []))
+    for mode in ["live", "recorded"]:
+        snapshot = live.snapshot("test", {"door": cam}, clock, [], True, mode, 3)
+        assert snapshot["mode"] == mode and snapshot["source"] == "loopback-recordings"
+        assert not snapshot["synthetic"] and not snapshot["allow_reconciliation"]
+        assert all(
+            f["occupancy"] is None for f in snapshot["cameras"]["door"]["frames"]
+        )
+
+
 def test_restart_reads_committed_rows_and_distinguishes_runs(monkeypatch, tmp_path):
     monkeypatch.setattr(live, "OUT", tmp_path)
     clock = live.Clock()
@@ -166,6 +234,8 @@ def test_reconciliation_preserves_raw_totals_and_expires_at_recovery(tmp_path):
 
 
 def test_checked_in_rtsp_trace_reconciles():
-    from scripts.rtsp_report import read, verify
+    from scripts.rtsp_report import read, verify, verify_inputs
 
     verify(read("results/live.json"), read("web/sample/live.json"))
+    for identifier in ("single", "stuck", "4fps"):
+        verify_inputs(read(f"results/live-{identifier}.json"))

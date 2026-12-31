@@ -18,6 +18,8 @@ from urllib.request import urlopen
 
 
 VERSION = "v1.15.6"
+STREAM_FPS = 3
+KEYFRAME_INTERVAL = 2
 # Digests published with https://github.com/bluenviron/mediamtx/releases/tag/v1.15.6
 DIGESTS = {
     "linux_amd64": "3993d26c45b65cf337d5baf400e0e68e2f14689bcd31333ad34fa549f47ea55e",
@@ -78,8 +80,8 @@ def mediamtx(directory):
     return binary
 
 
-def prepare(source, target, seconds):
-    """Compile one continuous round trip. No looping, cuts or backward time stamps."""
+def prepare(source, target, seconds, fps=STREAM_FPS):
+    """Play each recording once in capture order, with headroom for RTSP setup."""
     duration = float(
         subprocess.check_output(
             [
@@ -87,19 +89,19 @@ def prepare(source, target, seconds):
                 "-v",
                 "error",
                 "-show_entries",
-                "format=duration",
+                "stream=duration",
+                "-select_streams",
+                "v:0",
                 "-of",
                 "default=nk=1:nw=1",
                 source,
             ]
         )
     )
-    stretch = max(1, (seconds + 4) / (duration * 2))
-    graph = (
-        "[0:v]split=2[a][b];[b]reverse[c];"
-        f"[a][c]concat=n=2:v=1:a=0,setpts={stretch:.8f}*PTS,fps=4,"
-        "tpad=stop_mode=clone:stop_duration=2[out]"
-    )
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("Demo recording must have a positive duration")
+    stretch = max(1, (seconds + 4) / duration)
+    graph = f"settb=AVTB,setpts={stretch:.8f}*(PTS-STARTPTS),fps={fps}"
     subprocess.run(
         [
             "ffmpeg",
@@ -110,12 +112,12 @@ def prepare(source, target, seconds):
             "1",
             "-i",
             source,
-            "-filter_complex_threads",
+            "-filter_threads",
             "1",
-            "-filter_complex",
+            "-vf",
             graph,
             "-map",
-            "[out]",
+            "0:v:0",
             "-c:v",
             "libx264",
             "-threads",
@@ -125,9 +127,9 @@ def prepare(source, target, seconds):
             "-crf",
             "19",
             "-g",
-            "2",
+            str(KEYFRAME_INTERVAL),
             "-keyint_min",
-            "2",
+            str(KEYFRAME_INTERVAL),
             "-sc_threshold",
             "0",
             "-bf",
@@ -157,18 +159,24 @@ def terminate(child):
 class Simulator:
     """Consumes a caller-owned ExitStack so failed setup cannot strand a publisher."""
 
-    def __init__(self, stack, names, duration, source_dir=Path("web/sample")):
+    def __init__(
+        self, stack, names, duration, source_dir=Path("web/sample"), fps=STREAM_FPS
+    ):
         self.stack = stack
+        self.fps = fps
         self.folder = Path(
             stack.enter_context(TemporaryDirectory(dir="outputs"))
         ).resolve()
         binary = mediamtx(self.folder)
         self.stretch = {}
+        self.hashes = {}
         self.files = {}
         for name in names:
             source = source_dir / f"{name}.mp4"
+            with source.open("rb") as handle:
+                self.hashes[name] = hashlib.file_digest(handle, "sha256").hexdigest()
             self.files[name] = self.folder / source.name
-            self.stretch[name] = prepare(source, self.files[name], duration)
+            self.stretch[name] = prepare(source, self.files[name], duration, fps)
 
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
@@ -206,6 +214,8 @@ class Simulator:
     def publish(self, name, offset=0.0):
         self.restored[name].clear()
         # Round forward to a known keyframe. Never republish a pre-fault frame.
+        keyframe = math.ceil(offset * self.fps / KEYFRAME_INTERVAL)
+        start = keyframe * KEYFRAME_INTERVAL / self.fps
         self.children[name] = child = subprocess.Popen(
             [
                 "ffmpeg",
@@ -214,7 +224,7 @@ class Simulator:
                 "error",
                 "-re",
                 "-ss",
-                str(math.ceil(offset * 2) / 2),
+                str(start),
                 "-i",
                 self.files[name],
                 "-c:v",

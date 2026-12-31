@@ -1,8 +1,17 @@
 # What happens when a camera goes offline?
 
-Open **Stream health** in the bundled replay to inspect a measured interruption. Select the gap to check that the entrance has no frame. The other camera still has observations. A restored connection starts a fresh tracking epoch. The counter keeps confirmed entries and exits, but its occupancy estimate stays unknown. Someone may have crossed while the camera was down.
+Open **Stream health** in the bundled replay and select **Gap detected**. The market passage has no frame while the outdoor waiting area continues to update. Select **First frame back** to see tracking start again. Confirmed crossings survive the outage. Anyone who crossed during the gap is unobserved.
+
+The two fixed views come from separate real recordings. They show different places and times. The drill pairs them to test two simultaneous feeds. Neither view covers an entire site, so occupancy is unknown throughout. At a fully covered site, losing a feed invalidates the previous occupancy estimate until an operator supplies a fresh headcount.
 
 [Measured throughput and interruption timeline](../results/live.md) · [Per-frame trace](../web/sample/live.json) · [Stalled source test](../results/live-stuck.json)
+
+## Recording credits
+
+- **Market passage** uses [Art Market Budapest 2024 (5)](https://commons.wikimedia.org/wiki/File:Art_Market_Budapest_2024_%285%29.ogg) by Elekes Andor.
+- **Waiting area** uses [Waiting and walking with strangers](https://doi.org/10.34735/ped.2020.2) by Krisztina Kónya, Ann Katrin Boomers and Anna Sieben, from the [Pedestrian Dynamics Data Archive](https://ped.fz-juelich.de/da/doku.php?id=waiting_with_strangers). Participants waited outside a university building in Bochum. The zone measures the size of the waiting group. It cannot establish purchase intent or service times.
+
+Both recordings are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The excerpts were cropped, muted, filtered for privacy, resampled and retimed for this test. The replay includes reduced still frames. Preserve [the recording credits](../web/CREDITS.txt) with reused footage.
 
 ## Reproduce the drill
 
@@ -13,30 +22,32 @@ After setup and model verification, use a local shell at the project root. The s
 make live-demo
 make failure-demo
 
-# Stall the entrance socket for four seconds while the checkout continues
-.venv/bin/python -m storeflow.live --demo --stuck --duration 18 --down 4
+# Stall the market stream for four seconds while the waiting area continues
+.venv/bin/python -m storeflow.live --demo --stuck --duration 18 --down 4 --demo-fps 4
 
 # One camera at the same input rate
-.venv/bin/python -m storeflow.live --demo --single --duration 25
+.venv/bin/python -m storeflow.live --demo --single --duration 25 --demo-fps 4
 ```
 
 Use separate runs. The process exits on completion, Ctrl+C or `make stop`. The local API reads atomic snapshots from `outputs/live.json`. Run the API in a second shell to watch the drill. Try **Monitor now** once the publishers have started. A fresh run has a fresh ID, begins with empty tracks and leaves previous SQLite journals intact.
 
-To replace the bundled **synthetic** evidence with a fresh local benchmark, run these commands in order. Timing varies by machine and system load. The report script verifies the measured trace before generating the chart and tables.
+To replace the bundled measurements with a fresh local benchmark, run these commands in order. Timing varies by machine and system load. The report script checks the recording hashes, processed frame counts, outage and recovery before generating the chart and tables.
 
 ```sh
-.venv/bin/python -m storeflow.live --demo --single --duration 25 --publish-sample
-.venv/bin/python -m storeflow.live --demo --stuck --duration 18 --down 4 --publish-sample
-.venv/bin/python -m storeflow.live --demo --failure --duration 125 --publish-sample
+.venv/bin/python -m storeflow.live --demo --single --duration 25 --demo-fps 4 --publish-sample
+.venv/bin/python -m storeflow.live --demo --stuck --duration 18 --down 4 --demo-fps 4 --publish-sample
+.venv/bin/python -m storeflow.live --demo --failure --duration 125 --demo-fps 4 --publish-sample
+cp results/live.json results/live-4fps.json
+.venv/bin/python -m storeflow.live --demo --failure --duration 125 --demo-fps 3 --publish-sample
 .venv/bin/python scripts/rtsp_report.py
 ```
 
 ### What the simulator sends
 
 - Two FFmpeg publishers send H.264 over RTSP/TCP to a MediaMTX listener on an ephemeral loopback port. Other server protocols and management endpoints are off. Run on a trusted machine. Local users can reach the listener.
-- Each 960 × 540 synthetic clip makes a continuous round trip, forward then backward, played at 4 FPS. For the 125-second run each passage takes 3.225 times its original duration. No repeated seek-to-zero loop is used. The longer, retimed motion is a transport workload. The tracking benchmark uses original media timing.
-- The fault thread stops the entrance publisher after 27 seconds, waits ten seconds and starts a new publisher at the next keyframe of the elapsed timeline. The stall variant suspends the original process, then closes its socket and replaces it to discard the backlog. No events are inserted for the missing media.
-- The recorded view stores one actual decoded image per available second near the fault. Each thumbnail has its own capture timestamp. Metrics cover the full session. The reader never gets renderer positions or reference labels.
+- Each 960 × 540 recording plays once, forward. By default, each publisher sends 3 FPS. The single-camera, silent-stream and higher-load disconnect trials use `--demo-fps 4` for comparison. FFmpeg strips audio and metadata. It stretches short clips by `max(1, (requested seconds + 4) / recorded seconds)` to allow time for the publishers to start. Resampling may hold an image for several frames or skip intermediate images. See the [duration factors](../results/live.md) for each run. Use the original clips for crossing counts and wait-time evaluation.
+- In the 125-second run, the fault thread stops the market publisher after 27 seconds, waits ten seconds and starts a fresh publisher at the next keyframe on the elapsed timeline. The stall variant suspends the original process, then closes its socket and replaces it to discard the backlog. No crossings or time above the queue threshold are inferred during the gap.
+- The saved replay has `mode: recorded` and `source: loopback-recordings`. It stores one decoded image per available second near the fault. Each thumbnail has its own timestamp. Metrics cover the full session. The detector sees only pixels. The active monitor uses `mode: live` with `source: loopback-recordings` for the local drill or `source: camera` for configured cameras.
 
 ### Reading the numbers
 
@@ -46,18 +57,18 @@ To replace the bundled **synthetic** evidence with a fresh local benchmark, run 
 | Detection delay | Fault signal to observed disconnect or expiry of the stale deadline. |
 | Observed gap | From signal-loss detection to the first accepted post-restart frame. Check the last valid sample for the earlier limit of what can be known. |
 | Reconnection delay | From acceptance of the publisher to decoding the first usable image later processed successfully. |
-| Other frames | Checkout frames processed with receive times inside the publisher-down interval. |
+| Other frames | Waiting area frames processed with receive times inside the publisher-down interval. |
 | Inference | Resize and letterbox, ONNX Runtime, box decoding and NMS. |
 | Processing | Start of detector through tracking and rule evaluation. |
 | Decode to result | From a decoded BGR frame, including duplicate checking and the pending slot, through completed rules. Excludes transport, SQLite, JPEG, HTTP polling and display. Sensor-to-display latency was not measured. |
 | Effective FPS | Processed frames divided by the whole monitoring interval including connection startup and interruption. Three blank warm-up calls precede timing. A decoded frame can be processed, discarded or pending at shutdown. Time with no frames is reported separately. |
 | Peak memory and data | Approximately twice per second during monitoring. RSS summed over the monitor, publishers and broker may double-count shared pages. Data includes the two temporary stream files when present, latest JPEGs, JSON snapshot and SQLite data. Excludes installed dependencies, model, broker executable, cache, setup encoding and ephemeral journals. |
 
-The execution host's UTC clock sets the start time. All offsets, duration thresholds and inferred UTC timestamps use the same monotonic clock. These runs used a shared Cloud CPU. Contention varies. A preliminary 10 FPS stress run alongside heavy rendering dropped frames and exposed delayed frames at decoder shutdown. The simulator now uses 4 FPS per source, discards stale backlog and skips decoder flush packets. The slower rate trades temporal resolution for bounded latency. Fast turns or short passages may be lost. The separate stall check exercises a publisher that remains connected while silent.
+The execution host's UTC clock sets the start time. All offsets, duration thresholds and inferred UTC timestamps use the same monotonic clock. These runs used a shared Cloud CPU. Contention varies. The reader discards stale backlog and skips decoder flush packets. The slower rate trades temporal resolution for bounded latency. Fast turns or short passages may be lost. The separate stall check exercises a publisher that remains connected while silent.
 
 ## Authorized camera integration
 
-1. Copy `configs/door.json` and `configs/queue.json` to an ignored `private/site/` directory. Keep their IDs. Set `synthetic` to false. Calibrate each view, choose thresholds and set `coverage` to false and `initial` to null unless all entrances are covered and an initial count is known. Shared detector settings `low` and `scale` must match.
+1. Copy `configs/door.json` and `configs/queue.json` to an ignored `private/site/` directory. Keep the camera IDs. Calibrate each view, choose thresholds and leave `coverage` false and `initial` null unless all entrances are covered and an initial count is known. Shared detector settings `low` and `scale` must match.
 2. Inject `STOREFLOW_DOOR_RTSP` and `STOREFLOW_QUEUE_RTSP` into the local process through a trusted secret store. Use authorized RTSP/TCP sources on a protected network. RTSP itself is unencrypted. The HTTP interface has no URL submission route. Do not pass camera URLs on a command line or embed them in configuration files.
 3. Run `.venv/bin/python -m storeflow.live --config-dir private/site --duration 600`. Add `--single` to monitor only the entrance. Monitoring sessions are limited to one hour. After a gap, verify the headcount on site. If it is seven, for example, run `.venv/bin/python -m storeflow.live --reconcile door 7` in a second shell. Inspect the resulting `correction` event in the live trace. Only a covered, online camera accepts corrections. The request must reach a frame in the same epoch within three seconds. Raw directional totals remain intact. Reconciliation is disabled during benchmark publication.
 

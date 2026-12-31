@@ -1,115 +1,121 @@
 {
-  "id": "live-2f44418b95ac",
-  "started_utc": "2026-12-30T19:06:21.062Z",
-  "duration": 125.00016,
+  "id": "live-2276dcdd1e16",
+  "started_utc": "2026-12-31T13:04:15.708Z",
+  "duration": 125.000261,
   "cpu": "AMD EPYC 9V74 80-Core Processor",
   "cpu_quota": "400000 100000",
   "model": "YOLOX-Tiny",
   "backend": "ONNX Runtime 1.23.2 CPU",
   "model_sha256": "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7",
   "input_size": 416,
+  "resize_long_side": 416,
   "warmup_calls": 3,
   "simulator": "v1.15.6",
-  "source_fps": 4,
-  "stretch": {
-    "door": 3.225,
-    "queue": 3.225
+  "source_fps": 3,
+  "source": "loopback-recordings",
+  "recording_sha256": {
+    "door": "946ee72aeb1f788c86ae41520577121c052c692a301693c21a39a587c0c7b3c2",
+    "queue": "2fbdaaecd5b346fe10e6f35b056cd34a2ca63d7318b7555a8a44030745f5489d"
   },
-  "synthetic": true,
+  "stretch": {
+    "door": 4.3,
+    "queue": 4.6071
+  },
+  "synthetic": false,
   "fault": "stop",
-  "peak_rss_mib": 428.98,
-  "peak_disk_mib": 103.2,
+  "peak_rss_mib": 407.85,
+  "peak_disk_mib": 45.83,
   "cameras": {
     "door": {
-      "processed": 413,
-      "decoded": 455,
-      "dropped": 42,
-      "duplicate_drops": 10,
+      "processed": 325,
+      "decoded": 340,
+      "dropped": 15,
+      "duplicate_drops": 1,
       "pending": 0,
-      "fps": 3.304,
+      "fps": 2.6,
       "connections": 2,
       "frame_size": [
         960,
         540
       ],
       "inference_ms": {
-        "p50": 200.831,
-        "p95": 375.174
+        "p50": 219.249,
+        "p95": 458.64
       },
       "processing_ms": {
-        "p50": 201.049,
-        "p95": 376.343
+        "p50": 220.412,
+        "p95": 459.765
       },
       "decoded_to_result_ms": {
-        "p50": 256.766,
-        "p95": 500.467
+        "p50": 250.527,
+        "p95": 549.843
       }
     },
     "queue": {
-      "processed": 469,
-      "decoded": 497,
-      "dropped": 28,
-      "duplicate_drops": 0,
+      "processed": 360,
+      "decoded": 374,
+      "dropped": 14,
+      "duplicate_drops": 1,
       "pending": 0,
-      "fps": 3.752,
+      "fps": 2.88,
       "connections": 1,
       "frame_size": [
         960,
         540
       ],
       "inference_ms": {
-        "p50": 193.064,
-        "p95": 379.843
+        "p50": 217.808,
+        "p95": 427.764
       },
       "processing_ms": {
-        "p50": 193.501,
-        "p95": 382.11
+        "p50": 218.957,
+        "p95": 428.303
       },
       "decoded_to_result_ms": {
-        "p50": 237.707,
-        "p95": 474.414
+        "p50": 234.884,
+        "p95": 526.379
       }
     }
   },
   "timeline": [
     {
-      "t": 27.000286,
+      "t": 27.004304,
       "kind": "stopped",
       "camera": "door",
       "detail": "Publisher stopped",
-      "utc": "2026-12-30T19:06:48.062Z"
+      "utc": "2026-12-31T13:04:42.712Z"
     },
     {
-      "t": 27.013368,
+      "t": 27.034993,
       "kind": "gap",
       "track": null,
       "detail": "No evidence during interruption. Occupancy unknown.",
       "epoch": 0,
-      "utc": "2026-12-30T19:06:48.075Z",
+      "utc": "2026-12-31T13:04:42.743Z",
       "camera": "door"
     },
     {
-      "t": 37.414082,
+      "t": 37.581807,
       "kind": "restored",
       "camera": "door",
       "detail": "RTSP server accepted the new publisher",
-      "utc": "2026-12-30T19:06:58.476Z"
+      "utc": "2026-12-31T13:04:53.290Z"
     },
     {
-      "t": 38.433724,
+      "t": 38.758827,
       "kind": "recovery",
       "track": null,
-      "detail": "New track epoch. Reconcile headcount before using occupancy.",
+      "detail": "New track epoch. Partial coverage leaves occupancy unknown.",
       "epoch": 1,
-      "utc": "2026-12-30T19:06:59.495Z",
+      "utc": "2026-12-31T13:04:54.467Z",
       "camera": "door"
     }
   ],
   "summary": {
-    "offline_s": 11.420356,
-    "source_down_s": 10.413796,
-    "reconnect_s": 1.019642,
-    "other_frames": 41,
-    "detect_s": 0.013082
+    "offline_s": 11.723834,
+    "source_down_s": 10.577503,
+    "reconnect_s": 1.17702,
+    "other_frames": 32,
+    "detect_s": 0.030689
   }
 }
