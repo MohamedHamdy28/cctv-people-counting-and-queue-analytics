@@ -1,5 +1,7 @@
 # How well do elevated cameras capture crossings?
 
+[New lane-assist test and sensitivity to privacy masks](lane.md) · [v1.3 results](../results/lane/README.md)
+
 **The busier grocery aisle missed all six passages with Guard.** The two-minute aisle with clearer movement matched both. Anyone considering this camera position should review missed visits before relying on a low false count. These two fixed cameras show grocery shelves and hand baskets. The source describes a commercial mall. The store format is unverified. Neither aisle shows wheeled carts crossing a supermarket door.
 
 [Aggregate data](../results/guard/local.json) · [Publicly reproducible benchmarks](../results/guard/README.md) · [Camera setup and verification](guard.md#reproduce)

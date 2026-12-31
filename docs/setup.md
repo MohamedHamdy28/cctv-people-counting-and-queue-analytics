@@ -61,6 +61,7 @@ This updates the report, summary and database, leaving event totals intact. A se
 | `make diagnose` | Reproduce the market passage diagnosis with the clean clip and supplied reference. [Custom diagnosis](diagnosis.md) |
 | `make live-demo` / `make failure-demo` / `make stuck-demo` | Run independent loopback publishers, interrupt one, or suspend the source socket. Use `make api` in a second terminal to monitor. [Details](live.md) |
 | `make guard INPUT=web/sample/entrance.mp4 CONFIG=configs/entrance.json` | Apply YOLOX-M and motion tracking with recorded crossing verification. Run `make crowd-model` first. Review events are excluded from the totals. |
+| `make evaluate-lane` | Rerun the 15 public Guard pairs and score two single-file aisles, the elevated supermarket doorway and its sidewalk. [Cached or fresh](lane.md#reproduce). |
 | `make evaluate-guard` | Compare Crowd and Guard on 15 public recordings. Reuse matching detector caches or run the detector on any missing inputs. See the [reproduction guide](guard.md). |
 | `make portfolio` | Build five silent MP4s, two PDFs and a diagnostic still under ignored release/. A media selection and four 1300 × 1000 gallery cards go to a sibling StoreFlow-media directory. Set STOREFLOW_HANDOFF to choose the separate destination. |
 | `make stop` / `make clean` | Signal only this working tree’s servers and monitor to stop. Clean also clears the sample detection caches. Private evidence and weights are retained. |
@@ -81,4 +82,4 @@ Container outputs are temporary unless you mount a writable volume at /app/outpu
 
 ### Distribution
 
-Run `python3 scripts/package.py` after the media build to generate the two ZIPs and checksums. After the full recording benchmark, add `--boxes` to include the numeric detector outputs in Measurements.zip. Use `sha256sum -c SHA256SUMS.txt` from the download directory. The public demo links use an isolated Git tag, `storeflow-media-3`, so a shallow clone of the application does not require the release archive. The manual attachment workflow is scoped to this release, validates the immutable file set and never replaces existing assets.
+Run `python3 scripts/package.py` after the media build to generate the two ZIPs and checksums. After the full recording benchmark, add `--boxes` to include the numeric detector outputs in Measurements.zip. Use `sha256sum -c SHA256SUMS.txt` from the download directory. The public demo links use an isolated Git tag, `storeflow-media-5`, so a shallow clone of the application does not require the release archive. The manual attachment workflow is scoped to this release, validates the immutable file set and never replaces existing assets.

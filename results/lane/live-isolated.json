@@ -1,0 +1,121 @@
+{
+  "id": "live-5e1ea9d32165",
+  "started_utc": "2026-12-31T15:22:43.596Z",
+  "duration": 70.000461,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_quota": "400000 100000",
+  "model": "YOLOX-Tiny",
+  "backend": "ONNX Runtime 1.23.2 CPU",
+  "model_sha256": "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7",
+  "input_size": 416,
+  "resize_long_side": 416,
+  "warmup_calls": 3,
+  "simulator": "v1.15.6",
+  "source_fps": 3,
+  "source": "loopback-recordings",
+  "recording_sha256": {
+    "door": "946ee72aeb1f788c86ae41520577121c052c692a301693c21a39a587c0c7b3c2",
+    "queue": "2fbdaaecd5b346fe10e6f35b056cd34a2ca63d7318b7555a8a44030745f5489d"
+  },
+  "stretch": {
+    "door": 2.4667,
+    "queue": 2.6429
+  },
+  "synthetic": false,
+  "fault": "stop",
+  "peak_rss_mib": 383.6,
+  "peak_disk_mib": 26.94,
+  "cameras": {
+    "door": {
+      "processed": 170,
+      "decoded": 176,
+      "dropped": 6,
+      "duplicate_drops": 2,
+      "pending": 0,
+      "fps": 2.429,
+      "connections": 2,
+      "frame_size": [
+        960,
+        540
+      ],
+      "inference_ms": {
+        "p50": 205.524,
+        "p95": 377.66
+      },
+      "processing_ms": {
+        "p50": 206.472,
+        "p95": 380.248
+      },
+      "decoded_to_result_ms": {
+        "p50": 218.12,
+        "p95": 471.559
+      }
+    },
+    "queue": {
+      "processed": 205,
+      "decoded": 209,
+      "dropped": 4,
+      "duplicate_drops": 1,
+      "pending": 0,
+      "fps": 2.929,
+      "connections": 1,
+      "frame_size": [
+        960,
+        540
+      ],
+      "inference_ms": {
+        "p50": 198.438,
+        "p95": 370.119
+      },
+      "processing_ms": {
+        "p50": 199.124,
+        "p95": 370.997
+      },
+      "decoded_to_result_ms": {
+        "p50": 211.963,
+        "p95": 425.906
+      }
+    }
+  },
+  "timeline": [
+    {
+      "t": 27.002745,
+      "kind": "stopped",
+      "camera": "door",
+      "detail": "Publisher stopped",
+      "utc": "2026-12-31T15:23:10.599Z"
+    },
+    {
+      "t": 27.059386,
+      "kind": "gap",
+      "track": null,
+      "detail": "No evidence during interruption. Occupancy unknown.",
+      "epoch": 0,
+      "utc": "2026-12-31T15:23:10.655Z",
+      "camera": "door"
+    },
+    {
+      "t": 37.291812,
+      "kind": "restored",
+      "camera": "door",
+      "detail": "RTSP server accepted the new publisher",
+      "utc": "2026-12-31T15:23:20.888Z"
+    },
+    {
+      "t": 38.796264,
+      "kind": "recovery",
+      "track": null,
+      "detail": "New track epoch. Partial coverage leaves occupancy unknown.",
+      "epoch": 1,
+      "utc": "2026-12-31T15:23:22.392Z",
+      "camera": "door"
+    }
+  ],
+  "summary": {
+    "offline_s": 11.736878,
+    "source_down_s": 10.289067,
+    "reconnect_s": 1.504452,
+    "other_frames": 31,
+    "detect_s": 0.056641
+  }
+}
