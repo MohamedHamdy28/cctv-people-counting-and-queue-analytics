@@ -23,7 +23,7 @@ flowchart LR
 
 The recording worker handles one job at a time. Media PTS drives tracking. RTSP workers use monotonic intervals and UTC event times. A process restart creates a fresh live run. Ordinary reconnects within a run preserve confirmed totals, mark occupancy unknown and reset tracking. The local recording journal commits metadata, events and counts together. Unique keys are run plus event sequence, or run plus presentation time. Re-saving a run replaces its evidence in a transaction. A reopened dashboard reads completed artifacts from disk. Interrupted uploads get an error at server restart and can be resubmitted as a new run. Jobs do not resume in the middle of a file.
 
-The four bundled recording IDs are `door`, `queue`, `entrance` and `checkout`. Use the latter pair for the new supermarket replays. In recording uploads the optional booleans `detail` and `crowd` select the detector path and association method independently. Enable both for Crowd. Add `steady` for sustained crossings. Omitted flags default to false. See [profile definitions](crowd.md).
+The five bundled recording IDs are `door`, `queue`, `entrance`, `checkout` and `carts`. Use the last three for the new supermarket replays. In recording uploads the optional booleans `detail` and `crowd` select the detector path and association method independently. Enable both for Crowd. Add `steady` for sustained crossings. Omitted flags default to false. See [profile definitions](crowd.md).
 
 ## HTTP contract
 

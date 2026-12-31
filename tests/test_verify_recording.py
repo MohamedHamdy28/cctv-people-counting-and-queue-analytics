@@ -76,3 +76,27 @@ def test_reference_passage_must_be_in_clip(recording):
     recording["crossings"] = [dict(kind="entry", t=1.5)]
     with pytest.raises(ValueError, match="inside the recording"):
         checker.verify("private.mp4", "config.json", "labels.json", lambda _: [])
+
+
+def test_gate_visibility_uses_direction_bounds_and_distinct_frames():
+    from storeflow.review import Passage
+
+    cfg = checker.Config(
+        id="gate",
+        name="Gate",
+        line=((0.1, 0.65), (0.9, 0.65)),
+        zone=[(0.1, 0.1), (0.9, 0.1), (0.9, 0.9)],
+    )
+    enter = Passage(t=1, kind="entry")
+    leave = Passage(t=1, kind="exit")
+    before = (0.3, 0.2, 0.4, 0.5, cfg.low)
+    after = (0.3, 0.2, 0.4, 0.8, cfg.low)
+    outside = (0.92, 0.2, 0.99, 0.8, cfg.low)
+    rows = [(0, [before]), (2, [after])]
+    check = checker.unsupported_windows
+    assert check(cfg, rows, [enter]) == 0
+    assert check(cfg, rows, [leave]) == 1
+    assert check(cfg, [(1, [before, after])], [enter]) == 1
+    assert check(cfg, [(0, [before]), (1, [outside]), (2.1, [after])], [enter]) == 1
+    assert check(cfg, [(0, [before]), (2, [(*after[:4], 0.01)])], [enter]) == 1
+    assert check(cfg, [], []) == 0

@@ -27,7 +27,7 @@ from .pipeline import OUT, dump, read, analyze
 
 WEB = Path("web")
 SAMPLES = WEB / "sample"
-RECORDINGS = ("door", "queue", "entrance", "checkout")
+RECORDINGS = ("door", "queue", "entrance", "checkout", "carts")
 LIMIT = 512 * 1024 * 1024
 SLOTS = BoundedSemaphore(1)
 FILES = {

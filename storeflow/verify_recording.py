@@ -1,6 +1,8 @@
 """Compare v1.1 Crowd and Guard on one local recording. Print aggregate JSON only."""
 
 import argparse
+from bisect import bisect_left, bisect_right
+from math import hypot
 import json
 from pathlib import Path
 
@@ -11,6 +13,39 @@ from .engine import Config
 from .evaluate import measure
 from .pipeline import frames, read, replay
 from .review import Reference
+
+
+def unsupported_windows(config, rows, crossings):
+    """Count label windows with no raw approach followed by a departure.
+
+    The two boxes need not belong to the same person. A positive observation
+    therefore cannot establish tracking quality or prove a crossing.
+    """
+    (ax, ay), (bx, by) = config.line
+    dx, dy = bx - ax, by - ay
+    length = hypot(dx, dy)
+    sides = {-1: [], 1: []}
+    for t, detections in rows:
+        for x, y, r, v, score in detections:
+            if score < config.low:
+                continue
+            u = (x + r) * 0.5 - ax
+            w = y + config.anchor * (v - y) - ay
+            if not 0 <= u * dx + w * dy <= length * length:
+                continue
+            distance = (dx * w - dy * u) / length
+            if abs(distance) > config.deadband:
+                sides[1 if distance > 0 else -1].append(t)
+
+    missing = 0
+    for event in crossings:
+        sign = 1 if event.kind == "entry" else -1
+        approach, departure = sides[-sign], sides[sign]
+        first = bisect_left(approach, event.t - 1)
+        last = bisect_right(departure, event.t + 1) - 1
+        if first == len(approach) or last < 0 or approach[first] >= departure[last]:
+            missing += 1
+    return missing
 
 
 def verify(source, config, reference, detector=None):
@@ -41,6 +76,7 @@ def verify(source, config, reference, detector=None):
         )
     if labels.crossings is None or any(e.t >= duration for e in labels.crossings):
         raise ValueError("Provide a crossings list with times inside the recording.")
+    missing = unsupported_windows(crowd, rows, labels.crossings)
     scores = {}
     for name in ("crowd", "guard"):
         cfg = crowd.model_copy(update={"guard": name == "guard"})
@@ -48,6 +84,7 @@ def verify(source, config, reference, detector=None):
         metrics = measure(run, labels.model_dump())
         metrics.pop("errors")
         metrics["held"] = run["summary"].get("held", 0)
+        metrics["unsupported_windows"] = missing
         scores[name] = metrics
         del run
     return scores

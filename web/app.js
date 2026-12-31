@@ -78,10 +78,10 @@ function clipSummary() {
     $('heldFilter').title = hasHeld ? 'Show crossings held by Guard' : 'Guard held no crossings'
   }
   const score = summary?.comparison
-  $('countCheck').hidden = !score || !['entrance','checkout'].includes(run.id)
+  $('countCheck').hidden = !score || !['entrance','checkout','carts'].includes(run.id)
   if ($('countCheck').hidden) return
   $('checkScope').hidden = guarded
-  $('comparisonText').textContent = run.id === 'entrance'
+  $('comparisonText').textContent = !samples[run.id].zone
     ? score.tp+' of '+(score.tp+score.missed)+' matched · '+score.missed+' missed · '+(score.false+score.duplicates)+' extra'
     : score.mae.toFixed(2)+' people mean absolute error over '+score.samples+' samples, including startup. Front section only.'
 }

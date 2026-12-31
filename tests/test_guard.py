@@ -128,8 +128,8 @@ def test_paired_proposals_and_machine_readable_decisions():
             ]
 
         assert proposals(base) == proposals(guard)
-        if name == "entrance":
-            assert guard == read("web/sample/entrance.json")
+        if name in ("entrance", "carts"):
+            assert guard == read(f"web/sample/{name}.json")
             for old, new in zip(base["frames"], guard["frames"], strict=True):
                 for k in ("tracks", "queue", "visible", "alert", "epoch", "t"):
                     assert old[k] == new[k]

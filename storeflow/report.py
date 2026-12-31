@@ -86,6 +86,10 @@ def report(data, source, path):
         )
         if not comp.get("ref_entries") and not comp.get("ref_exits"):
             evidence = f"Zero labeled crossings. {comp['entries'] + comp['exits']} predicted. Crossing recall is undefined. Zone error averaged {comp['mae']:.2f} people across {comp['samples']} samples, including startup."
+    if data["id"] == "carts":
+        tag = "Masked supermarket recording"
+        credit = "<small>Shopping carts · Ljubljana · Barbara Rezar Grilc, Sounds of Changes · CC BY 3.0 · Cropped, blurred and annotated</small>"
+        note = "The gate marks the edge of the entry lane. Compare estimated line time with confirmation time. A slow approach can delay the reported event. The strip counts nearby people, including sideways movement."
     timeline = (
         "".join(
             f"<tr><td>{e['t']:.2f} s</td><td>{escape(e['kind'].title())}</td><td>{e['track'] or '—'}</td><td>{escape(e['detail'])}</td></tr>"

@@ -56,7 +56,8 @@ def check(page, url, capture, analyze):
 
     door, queue = sample("door"), sample("queue")
     entrance, checkout = sample("entrance"), sample("checkout")
-    cameras = (door, queue, entrance, checkout)
+    carts = sample("carts")
+    cameras = (door, queue, entrance, checkout, carts)
     compare, baseline = sample("comparison"), sample("baseline")
     live = sample("live")
     assert not any(d.get("synthetic") for d in (*cameras, baseline, live))
@@ -83,7 +84,8 @@ def check(page, url, capture, analyze):
         )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert page.locator("#cameras button span").evaluate_all(
-            "(nodes)=>nodes.slice(0,4).every(el=>el.scrollWidth<=el.clientWidth+1)"
+            "(nodes,n)=>nodes.slice(0,n).every(el=>el.scrollWidth<=el.clientWidth+1)",
+            len(cameras),
         )
 
     def shot(name):
@@ -155,10 +157,20 @@ def check(page, url, capture, analyze):
         assert page.inner_text("#cameras [aria-pressed=true]") == recording["name"]
         assert site in page.inner_text("#credits")
         assert page.get_attribute("#creditLink", "href") == "CREDITS.txt"
-        assert page.inner_text("#endorsement") == (
-            "The appearance of U.S. Department of War (DoW) visual information "
-            "does not imply or constitute DoW endorsement."
-        )
+        if key == "carts":
+            assert recording["name"] == "Supermarket gate"
+            assert recording["duration"] == 62 and recording["fps"] == 6
+            assert "6 fps" in page.inner_text("#run")
+            assert "Barbara Rezar Grilc" in page.inner_text("#credits")
+            assert "CC BY 3.0" in page.inner_text("#credits")
+            assert "CC BY 4.0" not in page.inner_text("#credits")
+            assert page.locator("#endorsement").is_hidden()
+        else:
+            assert page.locator("#endorsement").is_visible()
+            assert page.inner_text("#endorsement") == (
+                "The appearance of U.S. Department of War (DoW) visual information "
+                "does not imply or constitute DoW endorsement."
+            )
         assert "AI-assisted check" in page.inner_text("#metrics")
         shot(key)
         scrub(recording["duration"])
@@ -169,7 +181,7 @@ def check(page, url, capture, analyze):
             else counts_at(recording, recording["duration"])
         )
         assert page.locator(".metric strong").all_inner_texts()[:2] == expected
-        if key == "entrance":
+        if key in ("entrance", "carts"):
             check_guard(recording)
         else:
             assert page.locator("#guardSummary").is_hidden()
@@ -186,6 +198,11 @@ def check(page, url, capture, analyze):
         assert len(held) == recording["summary"]["held"]
         frame = recording["frames"][-1]
         total = frame["entries"] + frame["exits"]
+        score = recording["summary"]["comparison"]
+        assert page.inner_text("#comparisonText") == (
+            f"{score['tp']} of {score['tp'] + score['missed']} matched · "
+            f"{score['missed']} missed · {score['false'] + score['duplicates']} extra"
+        )
         assert total == sum(e["kind"] in ("entry", "exit") for e in recording["events"])
         assert f"{total} predicted" in page.inner_text("#predicted")
         assert page.inner_text("#heldFilter") == f"{len(held)} held for review"
@@ -323,6 +340,7 @@ def check(page, url, capture, analyze):
         assert "No matching" in page.inner_text("#events")
     check_report("queue")
     store_camera(entrance, "McChord")
+    store_camera(carts, "Ljubljana")
     store_camera(checkout, "Kirtland")
     page.click("#compare")
     page.wait_for_selector("#oldTotals")
@@ -390,9 +408,11 @@ def check(page, url, capture, analyze):
         (1366, 768),
         (1024, 768),
         (961, 700),
+        (851, 768),
         (768, 1024),
         (721, 900),
         (390, 844),
+        (346, 720),
         (320, 700),
     ]:
         page.set_viewport_size({"width": width, "height": height})
@@ -401,7 +421,7 @@ def check(page, url, capture, analyze):
         if width == 390:
             shot("mobile")
         if width == 320:
-            for key in ("entrance", "checkout", "queue"):
+            for key in ("entrance", "checkout", "carts", "queue"):
                 page.click(f"[data-id={key}]")
                 settled()
                 verify_width()
@@ -484,7 +504,7 @@ def check(page, url, capture, analyze):
         assert not any(
             recording["config"].get(k) for k in ("detail", "crowd", "steady", "guard")
         )
-        for width in (961, 721, 390, 320):
+        for width in (961, 721, 390, 346, 320):
             page.set_viewport_size({"width": width, "height": 768})
             verify_width()
     assert not errors, errors

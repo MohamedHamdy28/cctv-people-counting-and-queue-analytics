@@ -25,7 +25,7 @@ def score(name, fresh=False):
         cfg = base.model_copy(
             update=dict(detail=True, crowd=True, guard=profile == "guard")
         )
-        sample = name == "entrance"
+        sample = name in ("entrance", "carts")
         data = replay(
             name,
             cfg,

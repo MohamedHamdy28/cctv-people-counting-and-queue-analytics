@@ -19,7 +19,7 @@ RESULTS = Path("results")
 
 def source(name):
     return (
-        SAMPLES if name in (*DEV, "entrance", "checkout") else Path("fixtures")
+        SAMPLES if name in (*DEV, "entrance", "checkout", "carts") else Path("fixtures")
     ) / f"{name}.mp4"
 
 

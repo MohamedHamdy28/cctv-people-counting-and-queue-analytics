@@ -47,10 +47,10 @@ The archive includes both original detectors for the 13 repeat inputs and YOLOX-
 To verify authorized local footage, use the same camera geometry in the configuration and label file, with a sample at each whole second. See [an example](../fixtures/carts.json).
 
 ```sh
-.venv/bin/python -m storeflow.verify_recording fixtures/carts.mp4 --config configs/carts.json --reference fixtures/carts.json
+.venv/bin/python -m storeflow.verify_recording web/sample/carts.mp4 --config configs/carts.json --reference fixtures/carts.json
 ```
 
-This command processes the video once and prints aggregate JSON for both decisions without writing video or trajectories. For a full operator report run `make guard INPUT=fixtures/carts.mp4 CONFIG=configs/carts.json`.
+This command processes the video once and prints aggregate JSON for both decisions without writing video or trajectories. For a full operator report run `make guard INPUT=web/sample/carts.mp4 CONFIG=configs/carts.json`.
 
 ## Live reliability retest
 

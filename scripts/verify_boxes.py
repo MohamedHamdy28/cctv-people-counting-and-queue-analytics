@@ -21,7 +21,7 @@ MODELS = (
 def check(name, model, root=None):
     folder = (
         "web/sample"
-        if name in {"door", "queue", "entrance", "checkout"}
+        if name in {"door", "queue", "entrance", "checkout", "carts"}
         else "fixtures"
     )
     digest = hashlib.sha256(Path(folder, name + ".mp4").read_bytes()).hexdigest()
