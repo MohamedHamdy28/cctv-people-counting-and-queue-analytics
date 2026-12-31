@@ -1,7 +1,14 @@
 run,camera,t,kind,track,epoch,detail,zone,quality,evidence
-door,door,3.5,entry,1,0,Confirmed line transition,line,observed,sample/door.mp4#t=3.500
-door,door,6.8,entry,2,0,Confirmed line transition,line,observed,sample/door.mp4#t=6.800
-door,door,6.8,exit,3,0,Confirmed line transition,line,observed,sample/door.mp4#t=6.800
-door,door,10.9,entry,4,0,Confirmed line transition,line,observed,sample/door.mp4#t=10.900
-door,door,14.6,exit,6,0,Confirmed line transition,line,observed,sample/door.mp4#t=14.600
-door,door,16.2,entry,7,0,Confirmed line transition,line,observed,sample/door.mp4#t=16.200
+door,door,3.4,entry,16,0,Confirmed line transition,line,observed,sample/door.mp4#t=3.400
+door,door,3.8,review,12,0,Track lost near line. Check for a missed passage.,camera,review,sample/door.mp4#t=3.800
+door,door,3.9,entry,19,0,Confirmed line transition,line,observed,sample/door.mp4#t=3.900
+door,door,4.7,review,19,0,Track lost near line. Check for a missed passage.,camera,review,sample/door.mp4#t=4.700
+door,door,7.6,entry,23,0,Confirmed line transition,line,observed,sample/door.mp4#t=7.600
+door,door,11.9,entry,31,0,Confirmed line transition,line,observed,sample/door.mp4#t=11.900
+door,door,13.4,entry,30,0,Confirmed line transition,line,observed,sample/door.mp4#t=13.400
+door,door,18.2,review,49,0,Track lost near line. Check for a missed passage.,camera,review,sample/door.mp4#t=18.200
+door,door,20.9,exit,54,0,Confirmed line transition,line,observed,sample/door.mp4#t=20.900
+door,door,22.3,exit,55,0,Confirmed line transition,line,observed,sample/door.mp4#t=22.300
+door,door,23.0,entry,61,0,Confirmed line transition,line,observed,sample/door.mp4#t=23.000
+door,door,23.5,review,64,0,Track lost near line. Check for a missed passage.,camera,review,sample/door.mp4#t=23.500
+door,door,24.9,review,55,0,Track lost near line. Check for a missed passage.,camera,review,sample/door.mp4#t=24.900

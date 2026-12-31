@@ -36,7 +36,7 @@ Run `make api` on the trusted operator machine. Try `.venv/bin/python scripts/cl
 | GET /runs/{id}/metrics | Ordered counts, alert, threshold duration in seconds, state and epoch per frame. |
 | GET /runs/{id}/replay | The series plus normalized track boxes, camera configuration, video reference and summary. |
 | GET /runs/{id}/files/{file} | Local analysis files include video.mp4, annotated.mp4, events.csv, counts.csv, summary.json and report.html. Use door or queue for bundled examples except annotated MP4, which is in the release. |
-| GET /comparison | Paired doorway test with expected and measured counts and the configuration change. |
+| GET /comparison | Paired market test with expected and measured counts and the configuration change. |
 | GET /live.json | Recent history and camera health from a locally launched monitor. |
 | GET /live/{camera}.jpg | Latest available online snapshot for door or queue. |
 
@@ -45,7 +45,7 @@ curl --fail -F file=@web/sample/door.mp4 -F 'config=<configs/door.json' http://1
 python3 scripts/client.py RUN_ID
 ```
 
-A recording event is shaped like `{"t":6.8,"kind":"entry","track":2,"detail":"Confirmed line transition","epoch":0}`. Use the run ID and event position for polling deduplication. Entry and exit can occur at the same timestamp. Gap and recovery events delimit missing video. Corrections set a new observed headcount without editing directional totals. Never convert unknowns to zero.
+A recording event is shaped like `{"t":3.4,"kind":"entry","track":16,"detail":"Confirmed line transition","epoch":0}`. Use the run ID and event position for polling deduplication. Entry and exit can occur at the same timestamp. Gap and recovery events delimit missing video. Corrections set a new observed headcount without editing directional totals. Never convert unknowns to zero.
 
 ## Boundaries for deployment
 

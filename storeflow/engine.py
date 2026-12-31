@@ -55,7 +55,7 @@ class Config(BaseModel):
     confidence: Unit = 0.3
     low: Unit = 0.08
     scale: int = Field(default=416, ge=128, le=416)
-    iou: float = Field(default=0.18, gt=0, le=1)
+    iou: float = Field(default=0.30, gt=0, le=1)
     anchor: Unit = 1.0
     deadband: float = Field(default=0.012, ge=0, le=0.15)
     enter_s: float = Field(default=0.3, ge=0, le=60)
@@ -206,7 +206,9 @@ class Engine:
         self.emit(
             t,
             "recovery",
-            "New track epoch. Reconcile headcount before using occupancy.",
+            "New track epoch. Reconcile headcount before using occupancy."
+            if self.cfg.coverage
+            else "New track epoch. Partial coverage leaves occupancy unknown.",
         )
 
     def correct(self, t, count):

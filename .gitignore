@@ -19,6 +19,7 @@ tools/
 !fixtures/dim.mp4
 !fixtures/normal.mp4
 !fixtures/stress.mp4
+!fixtures/later.mp4
 *.onnx
 *.pt
 *.log

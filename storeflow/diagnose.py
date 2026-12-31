@@ -115,7 +115,7 @@ def render(source, output, configs, histories, fps):
             writer.push(t, panel)
 
 
-def diagnose(source, config, baseline=0.30, reference=None):
+def diagnose(source, config, baseline=0.45, reference=None):
     adjusted = Config.model_validate(read(config))
     original = Config.model_validate({**adjusted.model_dump(), "iou": baseline})
     if adjusted.iou == original.iou:
@@ -196,7 +196,7 @@ def main():
         "--config", required=True, type=Path, help="Adjusted camera configuration"
     )
     parser.add_argument(
-        "--baseline", type=float, default=0.30, help="Baseline tracker IoU gate"
+        "--baseline", type=float, default=0.45, help="Baseline tracker IoU gate"
     )
     parser.add_argument(
         "--reference", type=Path, help="Optional independent crossing annotations"

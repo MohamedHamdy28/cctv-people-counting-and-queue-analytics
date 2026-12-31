@@ -1,60 +1,42 @@
-# Footage and reference labels
+# Where the recordings came from
 
-All five MP4s are original 3D renders of a fictional shop. No person, real camera feed, photograph, motion capture, stock mesh or third-party video appears in them. The footage tests counting logic, tracking and delivery on predictable inputs. It cannot establish accuracy on a real shop floor.
+The released clips are real camera recordings. The two dashboard views show an indoor market passage and an outdoor waiting experiment. They were filmed at different venues. Neither view establishes purchases, a checkout service rate, individual wait times or an entire shop’s headcount.
 
-## What each camera sees
+## Attribution and rights
 
-Every clip has a fixed elevated camera, 200 frames at 10 frames/s, 960 × 540 pixels, H.264 / YUV 4:2:0 and no audio. The lower-left label identifies synthetic footage. The clips have different paths, viewpoints or lighting and share a renderer and character designs. The three held-out sequences are separate recordings of synthetic scenarios, so the 600 zone observations are strongly correlated.
+- **Elekes Andor** filmed [Art Market Budapest 2024 (5)](https://commons.wikimedia.org/wiki/File:Art_Market_Budapest_2024_%285%29.ogg) and [Art Market Budapest 2024 (1)](https://commons.wikimedia.org/wiki/File:Art_Market_Budapest_2024_%281%29.ogg) on 20 October 2024. Both Commons file pages identify them as the contributor's own work under CC BY 4.0.
+- **Krisztina Kónya, Ann Katrin Boomers and Anna Sieben** recorded [Waiting and walking with strangers](https://doi.org/10.34735/ped.2020.2) in Bochum in 2020. Forschungszentrum Jülich published the data in 2023. The [Pedestrian Dynamics Data Archive](https://ped.fz-juelich.de/da/doku.php?id=waiting_with_strangers) links to the overview recordings and states CC BY 4.0 unless specified otherwise. Its [registry entry](https://www.re3data.org/repository/r3d100013370) lists CC BY 4.0 under data licenses. The DOI metadata has no additional file-specific grant. These are real volunteers in a controlled waiting exercise.
+- The underlying recordings remain under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). It allows copying and adaptation, including for commercial purposes, with attribution, a license reference and disclosure of changes. Preserve the source credits. No endorsement or individual likeness releases are implied. Copyright licensing does not establish compliance with local privacy law. Check applicable rights before reuse.
 
-| Split | File | What to review |
-|---|---|---|
-| Development | [Door](../web/sample/door.mp4) | A pause at the threshold, opposite-direction overlap and a U-turn. Four entries and two exits. |
-| Development | [Checkout](../web/sample/queue.mp4) | Five customers approach the counter, queue, then leave toward the foreground. |
-| Held out | [Normal](../fixtures/normal.mp4) | Eight crossings from an oblique camera with separated passages. |
-| Held out | [Stress](../fixtures/stress.mp4) | Ten crossings, including a three-way overlap and a pause just beyond the line. |
-| Held out | [Dim](../fixtures/dim.mp4) | Eight crossings under simulated low light. The shader scales the RGB output to 32%. This does not simulate infrared, sensor noise or auto-exposure. |
+## Published excerpts
 
-The checkout camera measures presence in front of the counter. The other four zones measure presence just inside the entrance. These zones exercise the same polygon rule. The held-out zone counts do **not** validate a service queue or predict waiting times. At checkout the optional line measures movement through the lane. Only the doorway line corresponds to entering or leaving the shop. Totals across views do not represent distinct visitors.
+Source times are seconds from the beginning of the original file. Width, height, left and top are expressed in pixels before scaling. Each interval excludes its right endpoint. The two market passage windows and the dim exercise do not overlap.
 
-## How the references were made
+| File | Source | Interval | Crop | Use |
+|---|---|---|---|---|
+| [door](../web/sample/door.mp4) | Market 5 | 0–30 | 1120 × 630 at 114, 402 | Development. The arrow points right past the sign. Two visitors overlap, and a passerby pauses nearby. |
+| [queue](../web/sample/queue.mp4) | Bochum 1 | 39–67 | 2304 × 1296 at 260, 288 | Development. A group approaches the taped waiting area and stops. |
+| [normal](../fixtures/normal.mp4) | Market 1 | 64–91 | 960 × 540 at 96, 180 | Test. Partial occlusions between booths, visitors standing near the line. |
+| [dim](../fixtures/dim.mp4) | Market 5 | 84–112 | 1120 × 630 at 114, 402 | Test. A different line and **simulated low light** applied to a real recording. |
+| [stress](../fixtures/stress.mp4) | Bochum 1 | 387–407 | 2304 × 1296 at 260, 288 | Test. A cluster leaves the marked area together. The arrow points away from the camera. |
+| [later](../fixtures/later.mp4) | Market 5 | 30–84 | 1120 × 630 at 114, 402 | Separate time-window check using the original market calibration unchanged. |
 
-[Scene generator](../scripts/scenes.py) builds the room and articulated figures from geometric primitives. It projects each shopper’s floor position through a perspective camera. The render uses a fixed seed, joint motion driven by walking distance, lighting, shadows and four-sample antialiasing. FFmpeg encodes the rendered RGB frames without audio or inherited source metadata.
+### Source fingerprints
 
-The [editable reference files](../fixtures) use clip seconds and normalized image coordinates with origin at top left. The segment runs from the near to the far side of the threshold. Positive cross product corresponds to entry. Each crossing time comes from linear interpolation of a shopper’s floor path through the finite segment. Each queue label comes from a point-in-rectangle test in world space every 0.1 s. The four projected corners form the on-screen polygon. These labels use the ground point under the body, even during occlusion. The bottom of a detected bounding box can differ by a step or more.
+- [Market 5](https://upload.wikimedia.org/wikipedia/commons/a/a8/Art_Market_Budapest_2024_%285%29.ogg) SHA-256 `2e40ddbea573ac98f3db1fe416dd026016182fe2b3053162a916dc0cb1722e11`
+- [Market 1](https://upload.wikimedia.org/wikipedia/commons/b/bf/Art_Market_Budapest_2024_%281%29.ogg) SHA-256 `86cba326f72bc6b62cb5fdae4f7e212320662135f1d9e1e2085f0ca95bcc55e0`
+- [Bochum archive](https://ped.fz-juelich.de/experiments/2020.10.14_Bochum_Uni_Social/data/GoPro_Videos.zip) member `1.mp4` SHA-256 `0a81a7dfacb4e9f657dcd3c4e7c71d106463aab29c9fed65fbe923cf759f3f66`
 
-Only the camera geometry configures the analytics. Target counts and crossing labels are evaluation inputs. There are no identity annotations, biometric features or ID-switch scores.
+## What changed
 
-## Independent visual spot check
+The evaluation starts from the masked files in this repository. No original download is necessary. Each result JSON pins its exact input by SHA-256. The recording excerpts were cropped, sampled at 10 frames/s, scaled to 960 × 540, stripped of audio and source metadata and encoded as H.264, YUV 4:2:0. Preprocessing smoothed the image and blurred upper portions of detected person boxes over adjacent frames before the evaluation pass. No face recognition or sensitive attributes were used.
 
-An AI assistant read the encoded development frames with just the polygon, line and time overlaid. It visually estimated the midpoint near the feet, without predicted boxes, tracks or totals. These observations are **AI-assisted**, with no human review. They are recorded separately in [audit.json](../fixtures/audit.json). The observer had also worked on the scene design, so this is a sanity check with known context. The held-out benchmark uses renderer labels only.
+The three test excerpts have stronger filtering, with a wider mask, two frames of temporal expansion on each side and Gaussian smoothing at 1.65 px. The two demo clips and the later check use a tighter mask with one neighboring frame on either side and smoothing at 0.85 px. The dim excerpt additionally multiplies the color channels by 0.40. It cannot establish night, IR or sensor performance. Filtering can weaken detections and sometimes blurs objects. Viewpoint, motion, lighting, masking and line placement vary together across the test clips. Their effects cannot be separated here.
 
-| Clip | Sample times in seconds | Observed people in polygon |
-|---|---|---|
-| Door | 1.2, 4.5, 6.7, 7.7, 10.3, 12.0, 14.8, 17.4 | 0, 2, 0, 1, 0, 1, 0, 1 |
-| Checkout | 1.2, 3.3, 5.4, 6.9, 8.6, 11.0, 14.8, 18.8 | 0, 1, 2, 3, 4, 5, 3, 0 |
+The detector runs anew on the released pixels. Reference annotations and preprocessing boxes are never fed to the tracker. The dashboard, reports, annotated derivatives and silent overview use those results. The network drill stretches the two examples for forward-only loopback playback. No recording of an external stream is included.
 
-At the door, the orange shopper is still left of the line at 5.5 s. At 6.7 s the blue shopper blocks part of the orange shopper. By 7.7 s they have traded sides, supporting one passage each way. In the same footage, the right polygon boundary passes near moving feet at 4.5 and 12.0 s. At 12.0 s the visual check counted one inside, while the renderer placed two inside. The other 15 spot checks agreed with the renderer. A real pilot should review boundary cases with the operator and move the polygon clear of through traffic where possible.
+## How to audit the labels
 
-Use the application environment to recreate the contact sheets without a model. Edit the times and counts in a copy of the audit file to repeat the check. Preserve the published references when reproducing the benchmark.
+The [JSON files](../fixtures) contain **AI-assisted visual readings**, without independent human adjudication. An AI reviewer examined the corresponding unannotated source frames, checked neighboring times around crossings and sampled zone presence at every whole second. A separate AI review pass covered the three test clips and the later interval without seeing model results. The development geometry went through several iterations. These labels are estimates, especially where two people overlap or feet fall close to a boundary. The [report checks](../fixtures/audit.json) are a subset of those observations.
 
-```sh
-.venv/bin/python scripts/scenes_audit.py
-# outputs/door-review.jpg and outputs/queue-review.jpg
-```
-
-## Optional regeneration
-
-The MP4s and labels are already included. For independent regeneration, use a separate working copy because these commands replace the five clips and their reference files. The generator was run on Linux with Python 3.12, Mesa llvmpipe over EGL and FFmpeg with libx264. Graphics drivers and encoders can produce different pixels and hashes. Use the checked-in MP4s for comparison with the published numbers.
-
-```sh
-python3.12 -m venv .venv-scenes
-.venv-scenes/bin/python -m pip install moderngl==5.12.0 glcontext==3.3.0 numpy==2.2.6 Pillow==12.0.0
-.venv-scenes/bin/python scripts/scenes.py door queue normal stress dim
-```
-
-## Source and rights review
-
-- [MOT17](https://motchallenge.net/data/MOT17/) specifies [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Its noncommercial condition is unsuitable for this portfolio. No benchmark footage from that source is included.
-- Searches for [retail CCTV](https://www.pexels.com/search/videos/retail%20cctv/) and [checkout queues](https://www.pexels.com/search/videos/checkout%20queue/) were considered under the [Pexels license](https://www.pexels.com/license/) and [terms](https://www.pexels.com/terms-of-service/). General permission to modify footage does not establish consent for this analytics demonstration and distribution of reusable inference inputs. No stock footage was selected.
-- The synthetic label uses Pillow’s embedded subset of [Aileron Regular](https://dotcolon.net/font/aileron/) by dot colon, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Only rasterized text appears. No font, graphics runtime, FFmpeg binary or other third-party component is distributed with the clips.
-- The original scenes and clips are part of this project. Public viewing does not grant a separate license to repackage or sell the footage.
+Count the midpoint between the feet, estimating through short occlusions from neighboring frames. Label sustained passages through the finite segment in seconds. Moving to the positive cross-product side is entry. A zone count includes people standing or passing through. Positions are normalized from the top left. Inspect the overlapping market pair near 3.6 s, the partially hidden visitors at 3–7 s in normal and the group near 9 s in dim. In later, the visitor near 26.6 s briefly straddles the segment. Two walkers at 37.9 and 44.1 s appear to pass just below the endpoint and were excluded. A few pixels of uncertainty could change both decisions. Edit references independently of model output, keep the matching geometry, then run `make evaluate`. For private inputs use the [operator review workflow](setup.md#check-counts-independently).

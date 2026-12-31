@@ -406,8 +406,6 @@ if __name__ == "__main__":
     p.add_argument("--reference", type=Path)
     a = p.parse_args()
     cfg = Config(**read(a.config))
-    if a.input.resolve() == Path("web/sample/door.mp4").resolve():
-        cfg.synthetic = True
     try:
         data = analyze(a.input, cfg, reference=a.reference)
         print(OUT / data["id"], json.dumps(data["summary"], indent=2))

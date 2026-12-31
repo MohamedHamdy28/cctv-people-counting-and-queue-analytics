@@ -54,4 +54,4 @@ DIAG_CONFIG ?= configs/door.json
 REFERENCE ?= fixtures/door.json
 export DIAG_INPUT DIAG_CONFIG REFERENCE
 diagnose:
-	$(PY) -m storeflow.diagnose "$$DIAG_INPUT" --config "$$DIAG_CONFIG" --baseline 0.30 --reference "$$REFERENCE"
+	$(PY) -m storeflow.diagnose "$$DIAG_INPUT" --config "$$DIAG_CONFIG" --baseline 0.45 --reference "$$REFERENCE"

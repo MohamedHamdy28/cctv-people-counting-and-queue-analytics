@@ -1,8 +1,13 @@
 run,camera,t,kind,track,epoch,detail,zone,quality,evidence
-queue,queue,3.6,exit,1,0,Confirmed line transition,line,observed,sample/queue.mp4#t=3.600
-queue,queue,5.6,exit,2,0,Confirmed line transition,line,observed,sample/queue.mp4#t=5.600
-queue,queue,7.7,exit,3,0,Confirmed line transition,line,observed,sample/queue.mp4#t=7.700
-queue,queue,8.3,alert,unknown,0,4 in zone. Threshold held since 6.30s.,queue,observed,sample/queue.mp4#t=8.300
-queue,queue,13.9,exit,4,0,Confirmed line transition,line,observed,sample/queue.mp4#t=13.900
-queue,queue,15.0,exit,5,0,Confirmed line transition,line,observed,sample/queue.mp4#t=15.000
-queue,queue,15.6,clear,unknown,0,Zone below threshold,queue,observed,sample/queue.mp4#t=15.600
+queue,queue,13.8,review,5,0,Track lost near line. Check for a missed passage.,camera,review,sample/queue.mp4#t=13.800
+queue,queue,14.3,entry,13,0,Confirmed line transition,line,observed,sample/queue.mp4#t=14.300
+queue,queue,15.0,review,16,0,Track lost near line. Check for a missed passage.,camera,review,sample/queue.mp4#t=15.000
+queue,queue,15.0,entry,7,0,Confirmed line transition,line,observed,sample/queue.mp4#t=15.000
+queue,queue,16.9,entry,11,0,Confirmed line transition,line,observed,sample/queue.mp4#t=16.900
+queue,queue,17.7,entry,19,0,Confirmed line transition,line,observed,sample/queue.mp4#t=17.700
+queue,queue,20.4,entry,20,0,Confirmed line transition,line,observed,sample/queue.mp4#t=20.400
+queue,queue,20.5,entry,15,0,Confirmed line transition,line,observed,sample/queue.mp4#t=20.500
+queue,queue,20.5,entry,22,0,Confirmed line transition,line,observed,sample/queue.mp4#t=20.500
+queue,queue,20.9,alert,unknown,0,9 in zone. Threshold held since 18.90s.,queue,observed,sample/queue.mp4#t=20.900
+queue,queue,21.1,exit,22,0,Confirmed line transition,line,observed,sample/queue.mp4#t=21.100
+queue,queue,22.7,entry,22,0,Confirmed line transition,line,observed,sample/queue.mp4#t=22.700

@@ -13,8 +13,10 @@ def report(data, source, path):
     cfg = Config(**data["config"])
     rows = data["frames"]
     focus = max(rows, key=lambda f: (f["queue"], f["visible"]))
-    if data["id"] == "door" and cfg.synthetic:
-        focus = min(rows, key=lambda f: abs(f["t"] - 6.9))
+    sample = data["id"] in ("door", "queue") and not cfg.synthetic
+    if sample and data["id"] == "door":
+        issue = read(Path("web/sample/comparison.json"))
+        focus = min(rows, key=lambda f: abs(f["t"] - issue["t"]))
     im = next(im for t, im, *_ in frames(source) if t >= focus["t"] - 0.00001)
     jpeg = cv2.imencode(
         ".jpg", annotate(im, focus, cfg), [cv2.IMWRITE_JPEG_QUALITY, 88]
@@ -47,7 +49,7 @@ def report(data, source, path):
     )
     comp = s.get("comparison", {})
     evidence = (
-        f"Renderer reference · {comp['tp']} of {comp['ref_entries'] + comp['ref_exits']} passages matched by direction within 1 s. Zone mean absolute error {comp['mae']:.3f} people across {comp['samples']} frames."
+        f"{origin} reference · {comp['tp']} of {comp['ref_entries'] + comp['ref_exits']} passages matched by direction within 1 s. Zone mean absolute error {comp['mae']:.3f} people across {comp['samples']} frames."
         if comp
         else "No independent crossing labels. Accuracy remains unverified."
     )
@@ -55,10 +57,19 @@ def report(data, source, path):
         r = s["passage_check"]
         evidence = f"{origin} reference · {r['tp']} of {r['tp'] + r['missed']} passages matched within 1 s by direction. {r['false'] + r['duplicates']} unmatched predictions."
     note = (
-        "Review the overlap at 6.7 s. Move the line away from the door frame and compare on another shift."
-        if data["id"] == "door" and cfg.synthetic
+        "Check overlapping paths and the ends of the line. Compare both directions with an independent recording before deploying."
+        if sample and data["id"] == "door"
         else "Check zone edges against the busiest interval. Exclude passersby and confirm the hold time before staffing decisions."
     )
+    credit = ""
+    if sample:
+        title = (
+            "Elekes Andor · Art Market Budapest 2024 (5)"
+            if data["id"] == "door"
+            else "Kónya, Boomers &amp; Sieben · Bochum waiting study · 10.34735/ped.2020.2"
+        )
+        credit = f"<small>Adapted from {title} · CC BY 4.0 · Cropped, blurred and annotated</small>"
+        tag = "Masked recording"
     timeline = (
         "".join(
             f"<tr><td>{e['t']:.2f} s</td><td>{escape(e['kind'].title())}</td><td>{e['track'] or '—'}</td><td>{escape(e['detail'])}</td></tr>"
@@ -94,7 +105,7 @@ def report(data, source, path):
 <h2>Count check</h2><p>{evidence}</p><p>{audit_text}</p><small>{checks}</small>
 <aside><b>Next test</b><br>{note}</aside>
 <h2>Camera and method</h2><p>{data["width"]} × {data["height"]} · {data["fps"]:.2f} fps average · YOLOX-Tiny on CPU · Association IoU {cfg.iou:g}. Confirm after {cfg.confirm} sightings. Zone entry / exit persistence {cfg.enter_s:g} / {cfg.exit_s:g} s.</p>
-<p>Crossings are passages, including repeat visits. Counts in the marked area measure presence, not waiting time. A gap invalidates occupancy. Occlusion, poor light and blind spots can hide movement.</p>
+<p>Crossings are passages, including repeat visits. The zone measures presence. Waiting time is unknown. A gap invalidates occupancy. Occlusion, poor light and blind spots can hide movement.</p>{credit}
 <footer><span>Observed {s["observed_s"]:.1f} s between frames · {tag}</span><span>02 / 02</span></footer></section></html>""")
 
 

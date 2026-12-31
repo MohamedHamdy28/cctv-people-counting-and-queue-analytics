@@ -19,7 +19,7 @@ class Passage(BaseModel):
 
 
 class Reference(BaseModel):
-    source: Literal["human", "ai-assisted", "renderer"] = "renderer"
+    source: Literal["human", "ai-assisted", "renderer"] = "ai-assisted"
     queue: list[Sample] = Field(default_factory=list, max_length=36000)
     crossings: list[Passage] | None = Field(default=None, max_length=2000)
 
@@ -71,7 +71,8 @@ def check(data, folder, reference=None):
 def main():
     from .pipeline import OUT, read, export, dump, save
     from .report import report
-    import argparse, re
+    import argparse
+    import re
 
     p = argparse.ArgumentParser()
     p.add_argument("run")

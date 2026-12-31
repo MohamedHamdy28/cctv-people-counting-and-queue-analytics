@@ -13,6 +13,7 @@ from .pipeline import OUT, read, dump, frames, replay, export
 SAMPLES = Path("web/sample")
 DEV = ("door", "queue")
 TEST = ("normal", "dim", "stress")
+TEMPORAL = ("later",)
 RESULTS = Path("results")
 
 
@@ -41,7 +42,10 @@ def detections(name, cfg, refresh=False):
 
 def match(ref, pred, tol=1.0):
     """Maximize valid pairs then minimize total offset. Already partitioned by camera."""
-    valid = lambda r, p: r["kind"] == p["kind"] and abs(r["t"] - p["t"]) <= tol
+
+    def valid(r, p):
+        return r["kind"] == p["kind"] and abs(r["t"] - p["t"]) <= tol
+
     cost = np.array(
         [
             [
@@ -104,6 +108,10 @@ def measure(data, ref):
     result = match(ref["crossings"], pred)
     q = ref["queue"]
     values = {f["t"]: f["queue"] for f in data["frames"]}
+    if not q or [r["t"] for r in q] != list(range(int(data["duration"]))):
+        raise ValueError("Expected one ordered reference sample every full second")
+    if any(r["t"] not in values for r in q):
+        raise ValueError("A reference time is missing from the source")
     summary = data["summary"]
     alerts = alert_ref(q, Config(**data["config"]))
     pred_alerts = [e for e in data["events"] if e["kind"] == "alert"]
@@ -145,7 +153,10 @@ def aggregate(rows):
 def run_scene(name, refresh=False):
     ref = read(f"fixtures/{name}.json")
     base = read("configs/queue.json" if name == "queue" else "configs/door.json")
-    if name not in DEV:
+    if name in TEMPORAL:
+        # Freeze all original passage settings, including both geometry rules.
+        base.update(id=name, name="Market passage, later")
+    elif name not in DEV:
         base.update(
             id=name,
             name=name.title(),
@@ -155,7 +166,12 @@ def run_scene(name, refresh=False):
             coverage=False,
         )
     adjusted = Config(**base)
-    baseline = adjusted.model_copy(update={"iou": 0.30})
+    if (
+        adjusted.model_dump(mode="json")["line"] != ref["line"]
+        or adjusted.model_dump(mode="json")["zone"] != ref["zone"]
+    ):
+        raise ValueError(f"Reference geometry differs for {name}")
+    baseline = adjusted.model_copy(update={"iou": 0.45})
     artifact = detections(name, adjusted, refresh)
     results = {}
     for variant, cfg in [("baseline", baseline), ("adjusted", adjusted)]:
@@ -169,6 +185,7 @@ def run_scene(name, refresh=False):
             data["summary"]["audit"] = [
                 dict(**a, predicted=values[a["t"]]) for a in audit
             ]
+            data["summary"]["reference_source"] = ref["source"]
             data["summary"]["comparison"] = scores
             dump(SAMPLES / (uid + ".json"), data)
             if variant == "adjusted":
@@ -198,17 +215,17 @@ def compare():
 
     def nearby(events):
         return sum(
-            abs(e["t"] - 6.8) <= 1 and e["kind"] in ("entry", "exit") for e in events
+            abs(e["t"] - 3.6) <= 1 and e["kind"] in ("entry", "exit") for e in events
         )
 
     comparison = dict(
-        t=6.8,
+        t=3.6,
         kind="crossings",
         expected=nearby(ref["crossings"]),
         baseline=nearby(base["events"]),
         adjusted=nearby(adj["events"]),
         diff=diff,
-        explanation="Two people overlap after a pause. The stricter overlap gate loses both transitions. A lower IoU threshold preserves the opposite paths here, but can link neighbors in a crowd.",
+        explanation="Two visitors walk right together. The stricter overlap requirement breaks a track before the second crossing. A lower threshold keeps both passages here but can join neighboring tracks.",
     )
     dump(SAMPLES / "comparison.json", comparison)
     dump(RESULTS / "diff.json", diff)
@@ -216,9 +233,9 @@ def compare():
 
 def tables(scores):
     lines = [
-        "# Counts against renderer labels",
+        "# Counts against AI-assisted visual labels",
         "",
-        "Each result uses the same pixels, detections and time grid within each pair. The three test scenes were held out from threshold selection. E and X are entries and exits. Values use E / X. Errors are absolute values summed per clip. Micro averages pool events.",
+        "Each result uses the same pixels, detections and time grid within each pair. The held-out total covers normal, dim and stress. Later is a separate time window with the development camera calibration frozen. All clips share venues with development footage. Zone counts are sampled once a second. E and X are entries and exits. Values use E / X. Errors are absolute values summed per clip. Micro averages pool events.",
         "",
         "![Crossings matched](matches.svg)",
         "",
@@ -235,14 +252,14 @@ def tables(scores):
         "|---|---:|---:|---:|---|---|---:|---|---|",
     ]
     svg = [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="860" height="380" viewBox="0 0 860 380"><rect width="100%" height="100%" rx="15" fill="#081f27"/><g fill="white" font-family="sans-serif"><text x="34" y="42" font-size="22" font-weight="bold">Passages matched within ±1 s</text><text x="494" y="42" fill="#bdd2d2">Baseline 0.30</text><text x="645" y="42" fill="#7bebc6">Adjusted 0.18</text>'
+        '<svg xmlns="http://www.w3.org/2000/svg" width="860" height="430" viewBox="0 0 860 430"><rect width="100%" height="100%" rx="15" fill="#081f27"/><g fill="white" font-family="sans-serif"><text x="34" y="42" font-size="22" font-weight="bold">Passages matched within ±1 s</text><text x="494" y="42" fill="#bdd2d2">Baseline 0.45</text><text x="645" y="42" fill="#7bebc6">Adjusted 0.30</text>'
     ]
 
     def fmt(x):
         return "—" if x is None else f"{x:.3f}"
 
-    for i, name in enumerate([*DEV, *TEST, "held-out"]):
-        for j, (variant, iou) in enumerate([("baseline", 0.3), ("adjusted", 0.18)]):
+    for i, name in enumerate([*DEV, *TEST, "held-out", *TEMPORAL]):
+        for j, (variant, iou) in enumerate([("baseline", 0.45), ("adjusted", 0.30)]):
             s = scores[name][variant]
             label = f"{name} | {iou:.2f}"
             lines.append(
@@ -286,7 +303,7 @@ if __name__ == "__main__":
     p.add_argument("--fresh", action="store_true", help="Bypass pixel inference cache")
     args = p.parse_args()
     RESULTS.mkdir(exist_ok=True)
-    scores = {n: run_scene(n, args.fresh) for n in DEV + TEST}
+    scores = {n: run_scene(n, args.fresh) for n in DEV + TEST + TEMPORAL}
     scores["held-out"] = {
         v: aggregate([scores[n][v] for n in TEST]) for v in ["baseline", "adjusted"]
     }

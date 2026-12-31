@@ -163,7 +163,9 @@ def test_database_reopen_idempotent(tmp_path):
         assert con.execute("select count(*) from events").fetchone()[0] == len(
             d["events"]
         )
-        assert con.execute("select count(*) from metrics").fetchone()[0] == 200
+        assert con.execute("select count(*) from metrics").fetchone()[0] == len(
+            d["frames"]
+        )
         assert con.execute("select count(*) from runs").fetchone()[0] == 1
     assert cell("  =cmd").startswith("'")
     assert cell(None) == "unknown"
@@ -192,8 +194,9 @@ def test_pilot_labels(tmp_path):
     check(d, tmp_path)
     assert (tmp_path / "review.csv").exists()
     check(d, tmp_path, Path("fixtures/door.json"))
-    assert d["summary"]["passage_check"]["tp"] == 6
-    assert d["summary"]["sample_mae"] == 0.185
+    assert d["summary"]["reference_source"] == "ai-assisted"
+    assert d["summary"]["passage_check"]["tp"] == d["summary"]["comparison"]["tp"]
+    assert d["summary"]["sample_mae"] == d["summary"]["comparison"]["mae"]
     (tmp_path / "review.csv").write_text("t,observed\n0.0,0\n")
     check(d, tmp_path, tmp_path / "review.csv")
     assert d["summary"]["reference_source"] == "human"

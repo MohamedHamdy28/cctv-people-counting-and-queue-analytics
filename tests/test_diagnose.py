@@ -26,7 +26,7 @@ def test_scoring_distinguishes_no_labels_from_no_crossings():
 
 
 def test_reject_equal_and_invalid_settings():
-    for value in (0.18, 0, 1.1):
+    for value in (0.30, 0, 1.1):
         with pytest.raises(ValueError):
             diagnose.diagnose(Path("missing.mp4"), CONFIG, baseline=value)
 
@@ -64,8 +64,8 @@ def test_shared_detection_schedule_and_synchronized_output(monkeypatch, tmp_path
     assert report["results"]["baseline"]["metrics"]["missed"] == 1
     assert report["results"]["adjusted"]["predicted"] == {"entry": 0, "exit": 0}
     before, after = read(folder / "baseline.json"), read(folder / "adjusted.json")
-    assert read(folder / "diff.json") == {"iou": [0.30, 0.18]}
-    assert {**before, "iou": 0.18} == after
+    assert read(folder / "diff.json") == {"iou": [0.45, 0.30]}
+    assert {**before, "iou": 0.30} == after
     with av.open(str(folder / "comparison.mp4")) as output:
         assert output.streams.video[0].codec_context.name == "h264"
         assert not output.streams.audio

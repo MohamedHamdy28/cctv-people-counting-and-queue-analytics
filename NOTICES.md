@@ -1,6 +1,6 @@
 # Rights and dependencies
 
-Copyright © 2026 MohamedHamdy28. All rights reserved in original code, renders, recordings, UI, graphics and documentation. Publication allows inspection under the hosting platform’s terms. No separate license to redistribute, resell or deploy this project commercially is granted. Third-party terms remain with their owners.
+Copyright © 2026 MohamedHamdy28. All rights reserved in original code, UI, graphics and documentation. Publication allows inspection under the hosting platform’s terms. No separate license to redistribute, resell or deploy this project commercially is granted. Third-party terms remain with their owners.
 
 ## Inference artifacts
 
@@ -12,7 +12,7 @@ A [maintainer discussed Apache 2.0 for a backbone package](https://github.com/Me
 
 ## Included assets and external tools
 
-- See [footage provenance](docs/footage.md) for the five original animated scenes, label font, generation procedure and excluded sources. No third-party camera footage or audio is included.
+- See [footage provenance](docs/footage.md) and [recording credits](web/CREDITS.txt). Elekes Andor filmed Art Market Budapest 2024 (1) and (5). Krisztina Kónya, Ann Katrin Boomers and Anna Sieben supplied the Bochum waiting study via the Pedestrian Dynamics Data Archive. These third-party works remain under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes include cropping, muting, privacy filtering, sampling and overlays. Reuse requires attribution. No image releases are implied.
 - [Manrope](web/fonts/SOURCE.md) ships unmodified with its [SIL Open Font License 1.1 and copyright notice](web/fonts/OFL.txt). Interface icons and mark are drawn here.
 - The application imports separately installed dependencies pinned in [requirements.txt](requirements.txt). ONNX Runtime, FastAPI, Pydantic and PyAV use MIT terms, NumPy, SciPy and Uvicorn use BSD terms, Pillow uses the HPND-style PIL license. OpenCV uses Apache 2.0, with separate terms for Python packaging and linked libraries. Pytest and HTTPX are test tools. psutil uses BSD terms. Consult each wheel’s notices for transitive components including linked codecs.
 - [MediaMTX](https://github.com/bluenviron/mediamtx/blob/v1.15.6/LICENSE) is MIT and downloaded separately for loopback simulation. The simulator and media build invoke independently installed FFmpeg and ffprobe. [FFmpeg licensing](https://ffmpeg.org/legal.html) depends on the build, including GPL configurations with libx264. No encoder, native library, Docker image or broker is redistributed here. Review codec and H.264 obligations before packaging your own build. Browser checks and PDF printing use Playwright (Apache 2.0) and a locally installed Chromium browser.

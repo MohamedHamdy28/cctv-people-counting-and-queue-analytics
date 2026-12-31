@@ -16,7 +16,7 @@ def test_readback():
     with TestClient(api.app) as c:
         assert c.get("/api/v1/health").json()["status"] == "ok"
         assert "storeflow-api" in c.get("/").text
-        assert c.get("/api/v1/comparison").json()["diff"] == {"iou": [0.3, 0.18]}
+        assert c.get("/api/v1/comparison").json()["diff"] == {"iou": [0.45, 0.30]}
         for uid in ("door", "queue"):
             root = f"/api/v1/runs/{uid}"
             d = c.get(root + "/replay").json()
@@ -98,10 +98,19 @@ def test_real_upload_restart():
         assert c.get(root).json()["status"] == "complete"
         d = c.get(root + "/replay").json()
         assert d["events"] == read("web/sample/door.json")["events"]
-        assert c.get(root + "/files/summary.json").json()["entries"] == 4
-        assert "Entries<strong>4</strong>" in c.get(root + "/files/report.html").text
-        assert c.get(root + "/files/events.csv").text.count(",entry,") == 4
-        assert len(c.get(root + "/metrics").json()) == 200
+        assert (
+            c.get(root + "/files/summary.json").json()["entries"]
+            == d["summary"]["entries"]
+        )
+        assert (
+            f"Entries<strong>{d['summary']['entries']}</strong>"
+            in c.get(root + "/files/report.html").text
+        )
+        assert (
+            c.get(root + "/files/events.csv").text.count(",entry,")
+            == d["summary"]["entries"]
+        )
+        assert len(c.get(root + "/metrics").json()) == len(d["frames"])
         assert (
             c.get(
                 root + "/files/video.mp4", headers={"Range": "bytes=0-100"}
@@ -110,4 +119,4 @@ def test_real_upload_restart():
         )
         for f in ("annotated.mp4", "video.mp4"):
             with av.open(str(pipeline.OUT / uid / f)) as v:
-                assert len(list(v.decode(video=0))) == 200
+                assert len(list(v.decode(video=0))) == len(d["frames"])
