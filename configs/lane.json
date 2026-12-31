@@ -1,0 +1,1 @@
+{"id":"lane","name":"Checkout lanes","line":[[0.632812,0.716667],[0.632812,1.0]],"zone":[[0.421875,0.536111],[0.871875,0.536111],[0.871875,0.708333],[0.421875,0.708333]],"threshold":3,"hold":2.0,"initial":null,"coverage":false,"max_missed":6,"confirm":2,"confidence":0.3,"low":0.08,"scale":416,"iou":0.3,"anchor":1.0,"deadband":0.012,"enter_s":0.3,"exit_s":0.4,"synthetic":false}

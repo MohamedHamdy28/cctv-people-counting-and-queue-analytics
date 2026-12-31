@@ -27,6 +27,7 @@ from .pipeline import OUT, dump, read, analyze
 
 WEB = Path("web")
 SAMPLES = WEB / "sample"
+RECORDINGS = ("door", "queue", "entrance", "checkout")
 LIMIT = 512 * 1024 * 1024
 SLOTS = BoundedSemaphore(1)
 FILES = {
@@ -59,7 +60,7 @@ async def lifespan(app):
 
 
 app = FastAPI(
-    title="StoreFlow", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None
+    title="StoreFlow", version="1.1.0", lifespan=lifespan, docs_url=None, redoc_url=None
 )
 app.add_middleware(
     TrustedHostMiddleware,
@@ -178,7 +179,7 @@ def folder(uid):
 
 @app.get("/api/v1/runs/{uid}")
 def status(uid: str):
-    if uid in ("door", "queue", "baseline"):
+    if uid in (*RECORDINGS, "baseline"):
         return dict(status="complete", progress=100, error=None)
     return read(available(folder(uid) / "status.json"))
 
@@ -188,7 +189,7 @@ def replay(uid: str):
     return read(
         available(
             SAMPLES / (uid + ".json")
-            if uid in ("door", "queue", "baseline")
+            if uid in (*RECORDINGS, "baseline")
             else folder(uid) / "replay.json"
         )
     )
@@ -210,7 +211,7 @@ def metrics(uid: str):
 def artifact(uid: str, filename: str):
     if filename not in FILES:
         raise HTTPException(404, "Unknown export")
-    if uid in ("door", "queue"):
+    if uid in RECORDINGS:
         path = SAMPLES / (
             uid + ".mp4" if filename == "video.mp4" else uid + "-" + filename
         )
@@ -254,9 +255,7 @@ def cameras():
         )
     return dict(
         mode="recorded",
-        cameras={
-            k: dict(name=replay(k)["name"], state="replay") for k in ("door", "queue")
-        },
+        cameras={k: dict(name=replay(k)["name"], state="replay") for k in RECORDINGS},
     )
 
 

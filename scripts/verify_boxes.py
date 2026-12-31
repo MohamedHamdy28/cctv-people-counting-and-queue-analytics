@@ -8,6 +8,7 @@ import math
 import re
 
 GROUPS = {
+    "validation": ["lobby", "register"],
     "original": ["door", "queue", "normal", "dim", "stress", "later"],
     "supermarket": ["entrance", "entrance2", "checkout", "lane", "exit"],
 }
@@ -17,14 +18,17 @@ MODELS = (
 )
 
 
-def check(name, model):
+def check(name, model, root=None):
     folder = (
         "web/sample"
         if name in {"door", "queue", "entrance", "checkout"}
         else "fixtures"
     )
     digest = hashlib.sha256(Path(folder, name + ".mp4").read_bytes()).hexdigest()
-    path = Path("boxes", "detections-" + name, f"v11-{digest}-{model}-0.08.json")
+    root = root or Path("boxes", "detections-" + name)
+    path = root / f"v11-{digest}-{model}-0.08.json"
+    if not __debug__ or path.is_symlink():
+        raise ValueError("Verification requires enabled assertions and regular files")
     obj = json.loads(path.read_text())
     assert set(obj) == {"sha256", "model_sha256", "timing", "artifact"}
     assert obj["sha256"] == digest and obj["model_sha256"] == model
@@ -54,7 +58,7 @@ def check(name, model):
         assert t == i / 10 and isinstance(dets, list)
         for d in dets:
             assert isinstance(d, list) and len(d) == 5 and all(0 <= v <= 1 for v in d)
-    print(name, model, len(rows))
+    print(name, model[:8], len(rows))
     return path
 
 

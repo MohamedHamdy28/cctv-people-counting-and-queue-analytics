@@ -1,6 +1,6 @@
 # The second crossing beside the sign
 
-[All counts](../results/README.md) · [One-setting diff](../results/diff.json) · [Evidence files](../results/) · [RTSP timing](../results/live.md)
+[Updated crowd and supermarket evaluation](crowd.md) · [Original counts](../results/README.md) · [One-setting diff](../results/diff.json) · [Evidence files](../results/) · [RTSP timing](../results/live.md)
 
 ![Two views of overlapping visitors in a market passage](images/comparison.png)
 
@@ -10,7 +10,7 @@ The association gate is the minimum overlap of the predicted and observed boxes,
 
 The baseline also misses a rightward passage at 23.0 s when a visitor walks behind two others. The adjusted run matches **8 of 8** passages on this 30-second development clip, up from **6 of 8**. It still raises five review flags near the line. A flag is an invitation to inspect a possible break, even when totals agree.
 
-## What failed on other footage
+## What failed on other footage in v1.0
 
 | Check | Observation | Decision for a site pilot |
 |---|---|---|

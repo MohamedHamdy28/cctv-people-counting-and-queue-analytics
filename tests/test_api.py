@@ -17,7 +17,7 @@ def test_readback():
         assert c.get("/api/v1/health").json()["status"] == "ok"
         assert "storeflow-api" in c.get("/").text
         assert c.get("/api/v1/comparison").json()["diff"] == {"iou": [0.45, 0.30]}
-        for uid in ("door", "queue"):
+        for uid in api.RECORDINGS:
             root = f"/api/v1/runs/{uid}"
             d = c.get(root + "/replay").json()
             csvdata = c.get(root + "/files/events.csv").text

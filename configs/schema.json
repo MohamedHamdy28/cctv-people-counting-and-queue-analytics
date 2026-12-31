@@ -184,6 +184,21 @@
       "default": false,
       "title": "Synthetic",
       "type": "boolean"
+    },
+    "detail": {
+      "default": false,
+      "title": "Detail",
+      "type": "boolean"
+    },
+    "crowd": {
+      "default": false,
+      "title": "Crowd",
+      "type": "boolean"
+    },
+    "steady": {
+      "default": false,
+      "title": "Steady",
+      "type": "boolean"
     }
   },
   "required": [

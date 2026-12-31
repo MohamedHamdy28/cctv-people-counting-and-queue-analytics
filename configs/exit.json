@@ -1,0 +1,1 @@
+{"id":"exit","name":"Exit mat","line":[[0.552734,0.8125],[0.552734,0.99375]],"zone":[[0.567969,0.808333],[0.792969,0.808333],[0.792969,0.983333],[0.567969,0.983333]],"threshold":3,"hold":2.0,"initial":null,"coverage":false,"max_missed":6,"confirm":2,"confidence":0.3,"low":0.08,"scale":416,"iou":0.3,"anchor":1.0,"deadband":0.012,"enter_s":0.3,"exit_s":0.4,"synthetic":false}

@@ -1,4 +1,6 @@
-# Counts against AI-assisted visual labels
+# Original IoU comparison against AI-assisted visual labels
+
+For the expanded benchmark see [crowd results](crowd/README.md).
 
 Each result uses the same pixels, detections and time grid within each pair. The held-out total covers normal, dim and stress. Later is a separate time window with the development camera calibration frozen. All clips share venues with development footage. Zone counts are sampled once a second. E and X are entries and exits. Values use E / X. Errors are absolute values summed per clip. Micro averages pool events.
 

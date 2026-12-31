@@ -62,3 +62,11 @@ crowd-model:
 
 crowd:
 	$(PY) -m storeflow.pipeline "$$INPUT" --config "$$CONFIG" --crowd
+
+.PHONY: evaluate-crowd
+evaluate-crowd:
+	$(PY) -m storeflow.benchmark --fresh
+
+.PHONY: steady
+steady:
+	$(PY) -m storeflow.pipeline "$$INPUT" --config "$$CONFIG" --steady

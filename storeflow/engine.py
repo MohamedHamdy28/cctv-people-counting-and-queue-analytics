@@ -63,6 +63,7 @@ class Config(BaseModel):
     synthetic: bool = False
     detail: bool = Field(default=False, exclude_if=lambda v: not v)
     crowd: bool = Field(default=False, exclude_if=lambda v: not v)
+    steady: bool = Field(default=False, exclude_if=lambda v: not v)
 
     @model_validator(mode="after")
     def valid(self):
@@ -108,6 +109,10 @@ class Track:
     missing_since: float | None = None
     confirmed: bool = True
     best: float = 0.0
+    evidence_side: int = 0
+    evidence_start: float = 0.0
+    evidence_hits: int = 0
+    evidence_last: float = -1.0
 
     def predict(self, t):
         # Limit extrapolation as the observation gets older.
@@ -234,7 +239,25 @@ class Engine:
         p = ((x + r) / 2, y + c.anchor * (v - y))
         length = hypot(a[0] - b[0], a[1] - b[1])
         dist = cross(a, b, p) / length
-        if abs(dist) > c.deadband:
+        if c.steady:
+            # Large, close boxes can jump many pixels when legs are hidden.
+            # Demand displacement normal to the line in proportion to box size.
+            projected = (
+                abs(b[1] - a[1]) * (r - x) + abs(b[0] - a[0]) * (v - y)
+            ) / length
+            band = max(c.deadband, 0.04 * projected)
+            side = (1 if dist > 0 else -1) if abs(dist) > band else 0
+            if side != tr.evidence_side or t - tr.evidence_last > 0.4:
+                tr.evidence_start, tr.evidence_hits = t, 0
+            tr.evidence_side, tr.evidence_last = side, t
+            tr.evidence_hits += 1
+            # Require 0.2 seconds of approach and departure on observed frames.
+            stable = (
+                side and tr.evidence_hits >= 3 and t - tr.evidence_start >= 0.20 - 1e-7
+            )
+        else:
+            stable = abs(dist) > c.deadband
+        if stable:
             side = 1 if dist > 0 else -1
             if tr.side == -side and intersects(a, b, tr.point, p):
                 if side == 1:
@@ -258,7 +281,9 @@ class Engine:
                             tr.id,
                         )
             tr.side, tr.point = side, p
-        current = inside(c.zone, p)
+        # Clipped bottom and right anchors belong to the last visible pixel.
+        anchor = tuple(min(z, 1 - 1e-10) for z in p) if c.crowd else p
+        current = inside(c.zone, anchor)
         if current == tr.queued:
             tr.pending = None
         else:

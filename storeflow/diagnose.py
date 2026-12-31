@@ -117,7 +117,7 @@ def render(source, output, configs, histories, fps):
 
 def diagnose(source, config, baseline=0.45, reference=None):
     adjusted = Config.model_validate(read(config))
-    if adjusted.crowd or adjusted.detail:
+    if adjusted.crowd or adjusted.detail or adjusted.steady:
         raise ValueError("The IoU-only diagnosis requires the standard profile.")
     original = Config.model_validate({**adjusted.model_dump(), "iou": baseline})
     if adjusted.iou == original.iou:

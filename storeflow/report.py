@@ -49,7 +49,7 @@ def report(data, source, path):
     )
     comp = s.get("comparison", {})
     evidence = (
-        f"{origin} reference · {comp['tp']} of {comp['ref_entries'] + comp['ref_exits']} passages matched by direction within 1 s. Zone mean absolute error {comp['mae']:.3f} people across {comp['samples']} frames."
+        f"{origin} reference · {comp['tp']} of {comp['ref_entries'] + comp['ref_exits']} passages matched by direction within 1 s. {comp['false']+comp['duplicates']} extra predictions. Zone mean absolute error {comp['mae']:.3f} people across {comp['samples']} frames."
         if comp
         else "No independent crossing labels. Accuracy remains unverified."
     )
@@ -70,6 +70,22 @@ def report(data, source, path):
         )
         credit = f"<small>Adapted from {title} · CC BY 4.0 · Cropped, blurred and annotated</small>"
         tag = "Masked recording"
+    if data["id"] in ("entrance", "checkout"):
+        tag = "Masked supermarket recording"
+        notice = "The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement."
+        author = (
+            "Sidney Lee · McChord"
+            if data["id"] == "entrance"
+            else "Kiana Pearson and Austin J. Prisbrey · Kirtland"
+        )
+        credit = f"<small>{author} · DVIDS · Adapted public domain recording<br>{notice}</small>"
+        note = (
+            "Compare the feet on both sides of the gate. Two crossing times are estimated behind carts. This is an interior doorway."
+            if data["id"] == "entrance"
+            else "The front of the line was already busy when recording began. Check cropped feet and carts. This four-second sample cannot establish wait times."
+        )
+        if not comp.get("ref_entries") and not comp.get("ref_exits"):
+            evidence = f"Zero labeled crossings. {comp['entries'] + comp['exits']} predicted. Crossing recall is undefined. Zone error averaged {comp['mae']:.2f} people across {comp['samples']} samples, including startup."
     timeline = (
         "".join(
             f"<tr><td>{e['t']:.2f} s</td><td>{escape(e['kind'].title())}</td><td>{e['track'] or '—'}</td><td>{escape(e['detail'])}</td></tr>"
@@ -104,7 +120,7 @@ def report(data, source, path):
 <small>First {min(10, len(data["events"]))} of {len(data["events"])} events. The full CSV includes clip times.</small>
 <h2>Count check</h2><p>{evidence}</p><p>{audit_text}</p><small>{checks}</small>
 <aside><b>Next test</b><br>{note}</aside>
-<h2>Camera and method</h2><p>{data["width"]} × {data["height"]} · {data["fps"]:.2f} fps average · {s["model"]} on CPU · {"Motion gate and " if cfg.crowd else ""}Association IoU {cfg.iou:g}. Confirm after {cfg.confirm} sightings. Zone entry / exit persistence {cfg.enter_s:g} / {cfg.exit_s:g} s.</p>
+<h2>Camera and method</h2><p>{data["width"]} × {data["height"]} · {data["fps"]:.2f} fps average · {escape(s["model"])} on CPU · {"Motion gate and " if cfg.crowd else ""}Association IoU {cfg.iou:g}. Confirm after {cfg.confirm} sightings. {"Sustained transitions required. " if cfg.steady else ""}Zone entry / exit persistence {cfg.enter_s:g} / {cfg.exit_s:g} s.</p>
 <p>Crossings are passages, including repeat visits. The zone measures presence. Waiting time is unknown. A gap invalidates occupancy. Occlusion, poor light and blind spots can hide movement.</p>{credit}
 <footer><span>Observed {s["observed_s"]:.1f} s between frames · {tag}</span><span>02 / 02</span></footer></section></html>""")
 

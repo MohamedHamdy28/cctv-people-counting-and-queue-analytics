@@ -32,3 +32,19 @@ Audio and source metadata removed. Head areas masked with moving blur regions, g
 
 - **lane** covers 713.25–725.25 s. Crop to rows 80–439 and resize. A small zone covers the customer sides of adjacent checkouts. Two shoppers remain through a foreground obstruction at 5–6 s. One advances near 3 s. This measures presence and includes people being served. Two opposite passages with carts in the foreground cross-aisle are separate from store entries. The second shopper's feet are cropped and the horizontal midpoint at the bottom edge is used. The view drifts slightly.
 - **exit** covers 663.25–667.25 s. Resize to 720 × 540 and pad 120 px per side. Three outbound crossings at a central door post, near 2.1, 2.7 and 3.6 s. Two people are past the line at the start. The finite segment excludes passersby behind glass. The zone measures the exit mat.
+
+## lobby • Camp Humphreys exterior
+
+The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.
+
+Kenji Thuloweit, Eighth Army, [Footage of the Commissary on U.S. Army Garrison Humphreys, South Korea](https://www.dvidshub.net/video/740958), 26 February 2020. DVIDS 740958, VIRIN 200226-A-LO365-807. The source page marks this U.S. government footage PUBLIC DOMAIN. [DVIDS conditions](https://www.dvidshub.net/about/copyright) apply. Preserve the disclaimer when showing this work. No individual publicity or trademark rights are implied.
+
+[Source stream](https://d34w7g4gy10iej.cloudfront.net/video/2002/DOD_107700656/DOD_107700656-1024x576-1769k.mp4), SHA-256 71ad0ead83885d3f02824ddcc99d95a653f6bedca0d7382451f7298d7ca5ed3f. The source identifies this site as a grocery store serving the installation community. The 13-second excerpt from 118.8–131.8 seconds shows the exterior of its entrance. It is an edited excerpt of a fixed camera shot, sampled at 10 fps, rescaled from 1024 × 576 to 960 × 540, cropped to 288 × 162 at (333, 316) on that intermediate frame and enlarged back to 960 × 540. The enlargement preserves limited detail. Interpolated masks obscure head areas and uniform detail. The resulting H.264 clip is silent.
+
+An AI assistant labeled frames before any analytics run on this shot. The vertical gate is just outside the door jamb, at pixel 454 of the intermediate frame. A person leaving through the sliding doors passes the line from left to right near 8.6 seconds. Several other people walk along the side path or turn around near the tree. They do not pass through this doorway. The zone extends from the line to pixel 496 before the building corner. The person's bottom center lies in the zone at seconds 9, 10 and 11. Other whole-second zone samples are empty. The exterior zone measures presence. It does not establish waiting, purchasing or building occupancy. A single exit is a limited check of an unseen camera view.
+
+## register • Camp Pendleton
+
+[Camp Pendleton Commissary](https://www.dvidshub.net/video/743499), California, 18 March 2020. Video by Lance Cpl. Anthony Alvarez and Cpl. Stephen Beard, Marine Corps Base Camp Pendleton, via DVIDS. Public domain designation and the same DVIDS conditions and disclaimer as above. [Source MP4](https://d34w7g4gy10iej.cloudfront.net/video/2003/DOD_107732719/DOD_107732719-1024x576-1769k.mp4), SHA-256 `79cb58353fdf30ce7a1a07bb6ad9a087b771369168faa62dd4c31a4b2a76963f`.
+
+The excerpt runs from 36.40 to 38.40 s. The camera pans, so the extraction followed overhead register signs by translation, cropped a 672 × 378 region from an intermediate 960 × 540 image and enlarged it to the final size. Some parallax remains. Heads are pixelated and audio removed. An AI assistant visually marked four people at both whole seconds before running inference. People at the register, a shopper beyond the front boundary and the distant queue are outside the zone. Carts hide feet and one person lies near the boundary. No one crossed the line. Two samples offer a startup check only.

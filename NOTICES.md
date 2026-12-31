@@ -23,4 +23,4 @@ A [maintainer discussed Apache 2.0 for a backbone package](https://github.com/Me
 
 The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.
 
-[Supermarket sources, credits and changes](docs/supermarkets.md) cover McChord, March ARB, Kirtland and two archival USDA excerpts. DVIDS and the archive designate these works as public domain. Follow the linked usage conditions, preserve the notices, and review applicable privacy, trademark and likeness rights separately.
+[Supermarket sources, credits and changes](docs/supermarkets.md) cover McChord, March ARB, Kirtland, Camp Humphreys, Camp Pendleton and two archival USDA excerpts. DVIDS and the archive designate these works as public domain. Follow the linked usage conditions, preserve the notices, and review applicable privacy, trademark and likeness rights separately.

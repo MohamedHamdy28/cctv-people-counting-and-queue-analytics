@@ -407,10 +407,15 @@ if __name__ == "__main__":
     p.add_argument(
         "--crowd", action="store_true", help="Use YOLOX-M and motion-gated tracklets"
     )
+    p.add_argument(
+        "--steady",
+        action="store_true",
+        help="Also require stable passage on both sides",
+    )
     a = p.parse_args()
     cfg = Config(**read(a.config))
-    if a.crowd:
-        cfg = cfg.model_copy(update={"detail": True, "crowd": True})
+    if a.crowd or a.steady:
+        cfg = cfg.model_copy(update={"detail": True, "crowd": True, "steady": a.steady})
     try:
         data = analyze(a.input, cfg, reference=a.reference)
         print(OUT / data["id"], json.dumps(data["summary"], indent=2))

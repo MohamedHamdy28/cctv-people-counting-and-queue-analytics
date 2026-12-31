@@ -1,6 +1,8 @@
 # Where the recordings came from
 
-The released clips are real camera recordings. The two dashboard views show an indoor market passage and an outdoor waiting experiment. They were filmed at different venues. Neither view establishes purchases, a checkout service rate, individual wait times or an entire shop’s headcount.
+The released clips are real camera recordings. The original two dashboard views show an indoor market passage and an outdoor waiting experiment. They were filmed at different venues. Neither view establishes purchases, a checkout service rate, individual wait times or an entire shop’s headcount.
+
+See [supermarket recordings and credits](supermarkets.md) for the seven added shots, including the two additional dashboard cameras.
 
 ## Attribution and rights
 

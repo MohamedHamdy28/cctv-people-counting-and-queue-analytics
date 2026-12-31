@@ -92,7 +92,7 @@ class CrowdTracker(Tracker):
             x, y, r, v, _ = d
             p = ((x + r) / 2, y + cfg.anchor * (v - y))
             offset = cross(a, b, p) / hypot(a[0] - b[0], a[1] - b[1])
-            if abs(offset) > cfg.deadband:
+            if not cfg.steady and abs(offset) > cfg.deadband:
                 tr.side, tr.point = (1 if offset > 0 else -1), p
             self.active[tr.id] = tr
         return (

@@ -55,10 +55,12 @@ This updates the report, summary and database, leaving event totals intact. A se
 
 | Command | Outcome |
 |---|---|
+| `make crowd-model` / `make crowd INPUT=web/sample/checkout.mp4 CONFIG=configs/checkout.json` | Verify the 101 MB YOLOX-M download, then analyze an authorized recording. The alternate `make steady` command adds persistence. Live and IoU-only diagnosis use the original profile. |
+| `make evaluate-crowd` | With both models installed, rerun every clip and rebuild the [profile comparison](crowd.md). |
 | `make evaluate` | Run pixel inference on six supplied clips, regenerate paired measurements, replay and charts. Several minutes on CPU. `.venv/bin/python -m storeflow.evaluate` can reuse a local detection cache keyed by video and model digests, scale and low threshold. |
 | `make diagnose` | Reproduce the market passage diagnosis with the clean clip and supplied reference. [Custom diagnosis](diagnosis.md) |
 | `make live-demo` / `make failure-demo` / `make stuck-demo` | Run independent loopback publishers, interrupt one, or suspend the source socket. Use `make api` in a second terminal to monitor. [Details](live.md) |
-| `make portfolio` | Build four silent MP4s, two PDFs and a diagnostic still under ignored release/. A media selection and four 1300 × 1000 gallery cards go to a sibling StoreFlow-media directory. Set STOREFLOW_HANDOFF to choose the separate destination. |
+| `make portfolio` | Build five silent MP4s, two PDFs and a diagnostic still under ignored release/. A media selection and four 1300 × 1000 gallery cards go to a sibling StoreFlow-media directory. Set STOREFLOW_HANDOFF to choose the separate destination. |
 | `make stop` / `make clean` | Signal only this working tree’s servers and monitor to stop. Clean also clears the sample detection caches. Private evidence and weights are retained. |
 
 For the optional media and UI checks, install `.venv/bin/python -m pip install -r requirements-media.txt` and Chromium on PATH. Run `.venv/bin/python scripts/browser.py` for the UI checks or add `--capture` to refresh screenshots. Test an upload against a running API via `.venv/bin/python scripts/browser.py --url http://127.0.0.1:9000/ --analyze`. The media build uses the published event story. If you change the fixtures or rerun the timed interruption, verify all captions and time windows before sharing new exports.
@@ -77,4 +79,4 @@ Container outputs are temporary unless you mount a writable volume at /app/outpu
 
 ### Distribution
 
-Run `python3 scripts/package.py` after the media build to generate the two ZIPs and checksums. Use `sha256sum -c SHA256SUMS.txt` from the download directory. The public demo links use an isolated Git tag, `storeflow-media-2`, so a shallow clone of the application does not require the release archive. The manual attachment workflow is scoped to this release, validates the immutable file set and never replaces existing assets.
+Run `python3 scripts/package.py` after the media build to generate the two ZIPs and checksums. After the full recording benchmark, add `--boxes` to include the numeric detector outputs in Measurements.zip. Use `sha256sum -c SHA256SUMS.txt` from the download directory. The public demo links use an isolated Git tag, `storeflow-media-3`, so a shallow clone of the application does not require the release archive. The manual attachment workflow is scoped to this release, validates the immutable file set and never replaces existing assets.
