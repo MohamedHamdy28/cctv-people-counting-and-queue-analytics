@@ -60,7 +60,7 @@ async def lifespan(app):
 
 
 app = FastAPI(
-    title="StoreFlow", version="1.1.0", lifespan=lifespan, docs_url=None, redoc_url=None
+    title="StoreFlow", version="1.2.0", lifespan=lifespan, docs_url=None, redoc_url=None
 )
 app.add_middleware(
     TrustedHostMiddleware,

@@ -49,7 +49,7 @@ def report(data, source, path):
     )
     comp = s.get("comparison", {})
     evidence = (
-        f"{origin} reference · {comp['tp']} of {comp['ref_entries'] + comp['ref_exits']} passages matched by direction within 1 s. {comp['false']+comp['duplicates']} extra predictions. Zone mean absolute error {comp['mae']:.3f} people across {comp['samples']} frames."
+        f"{origin} reference · {comp['tp']} of {comp['ref_entries'] + comp['ref_exits']} passages matched by direction within 1 s. {comp['false'] + comp['duplicates']} extra predictions. Zone mean absolute error {comp['mae']:.3f} people across {comp['samples']} frames."
         if comp
         else "No independent crossing labels. Accuracy remains unverified."
     )
@@ -120,7 +120,7 @@ def report(data, source, path):
 <small>First {min(10, len(data["events"]))} of {len(data["events"])} events. The full CSV includes clip times.</small>
 <h2>Count check</h2><p>{evidence}</p><p>{audit_text}</p><small>{checks}</small>
 <aside><b>Next test</b><br>{note}</aside>
-<h2>Camera and method</h2><p>{data["width"]} × {data["height"]} · {data["fps"]:.2f} fps average · {escape(s["model"])} on CPU · {"Motion gate and " if cfg.crowd else ""}Association IoU {cfg.iou:g}. Confirm after {cfg.confirm} sightings. {"Sustained transitions required. " if cfg.steady else ""}Zone entry / exit persistence {cfg.enter_s:g} / {cfg.exit_s:g} s.</p>
+<h2>Camera and method</h2><p>{data["width"]} × {data["height"]} · {data["fps"]:.2f} fps average · {escape(s["model"])} on CPU · {"Motion gate and " if cfg.crowd else ""}Association IoU {cfg.iou:g}. Confirm after {cfg.confirm} sightings. {"Sustained transitions required. " if cfg.steady else ""}{f"Guard held {s['held']} proposed crossings for review. " if cfg.guard else ""}Zone entry / exit persistence {cfg.enter_s:g} / {cfg.exit_s:g} s.</p>
 <p>Crossings are passages, including repeat visits. The zone measures presence. Waiting time is unknown. A gap invalidates occupancy. Occlusion, poor light and blind spots can hide movement.</p>{credit}
 <footer><span>Observed {s["observed_s"]:.1f} s between frames · {tag}</span><span>02 / 02</span></footer></section></html>""")
 

@@ -27,17 +27,22 @@ function direction(kind) {
   return labels[kind][0]
 }
 
+const held = e => e.kind==='review' && ['entry','exit'].includes(e.proposed)
+const eventTitle = e => held(e) ? 'Held · '+direction(e.proposed) : direction(e.kind)
+
 function events() {
   const filter = $('filter').value
   visibleEvents = run.events.filter(e=>filter==='all' || filter===e.kind ||
+    (filter==='held' && held(e)) ||
     (filter==='zone' && ['alert','clear'].includes(e.kind)))
   $('eventCount').textContent = visibleEvents.length
   $('events').innerHTML = visibleEvents.map((event,i)=>{
     const [,symbol,color] = labels[event.kind] || ['Review','help','warn']
     const simple = ['entry','exit'].includes(event.kind)
-    const title = direction(event.kind)
-    const detail = (event.track != null ? 'Track '+String(event.track).padStart(2,'0') : '') +
-      (simple ? '' : (event.track != null ? ' · ' : '') + (event.detail||''))
+    const title = eventTitle(event)
+    const reason = held(event) ? event.detail?.replace(/^(Entry|Exit) held for review\. /,'') : event.detail
+    const detail = [event.track != null && 'Track '+String(event.track).padStart(2,'0'),
+      simple && event.line_time!=null ? 'Est. line '+clock(event.line_time,true)+' · Confirmed' : !simple && reason].filter(Boolean).join(' · ')
     return '<div role="listitem"><button class="event" data-index="'+i+'"><span class="symbol '+color+'">'+
       icon(symbol)+'</span><span>'+esc(title)+'<small>'+esc(detail)+'</small></span><time>'+
       clock(event.t,true)+'</time></button></div>'
@@ -60,13 +65,25 @@ function highlight(t) {
   }
 }
 
-function countCheck() {
-  const score = run.summary?.comparison
-  if (!score || !['entrance','checkout'].includes(run.id)) return ''
-  const detail = run.id === 'entrance'
-    ? score.tp+' of '+(score.tp+score.missed)+' matched · '+(score.false+score.duplicates)+' extra. Review cart overlaps before using totals.'
+function clipSummary() {
+  const summary = run.summary
+  const guarded = !!run.config.guard
+  $('guardSummary').hidden = !guarded
+  const hasHeld = guarded && summary.held>0
+  $('filter').querySelector('[value=held]').hidden = !hasHeld
+  if (guarded) {
+    $('predicted').textContent = 'Full clip · '+(summary.entries+summary.exits)+' predicted'
+    $('heldCount').textContent = summary.held+' held for review'
+    $('heldFilter').disabled = !hasHeld
+    $('heldFilter').title = hasHeld ? 'Show crossings held by Guard' : 'Guard held no crossings'
+  }
+  const score = summary?.comparison
+  $('countCheck').hidden = !score || !['entrance','checkout'].includes(run.id)
+  if ($('countCheck').hidden) return
+  $('checkScope').hidden = guarded
+  $('comparisonText').textContent = run.id === 'entrance'
+    ? score.tp+' of '+(score.tp+score.missed)+' matched · '+score.missed+' missed · '+(score.false+score.duplicates)+' extra'
     : score.mae.toFixed(2)+' people mean absolute error over '+score.samples+' samples, including startup. Front section only.'
-  return '<div class="caption"><b class="gold">Full clip · AI-assisted check</b><span>'+esc(detail)+'</span></div>'
 }
 
 function metrics(f) {
@@ -85,9 +102,9 @@ function metrics(f) {
     icon('flip')+' Total crossings <b>'+(f.entries+f.exits)+'</b> · Net flow <b>'+(f.entries>f.exits?'+':'')+(f.entries-f.exits)+'</b>' :
     icon('shield')+' Net flow <b>'+(f.entries>f.exits?'+':'')+(f.entries-f.exits)+'</b> · Occupancy '+
     (f.occupancy==null?'<b class="gold">Unknown</b>':'<b>'+f.occupancy+' est.</b>')
-  $('metrics').innerHTML = '<div class="numbers">'+items.map(([name,title,n])=>
+  $('liveMetrics').innerHTML = '<div class="numbers">'+items.map(([name,title,n])=>
     '<div class="metric"><span>'+icon(name)+title+'</span><strong>'+esc(n??'—')+'</strong></div>').join('')+
-    '</div><div class="caption">'+caption+'</div>'+countCheck()
+    '</div><div class="caption">'+caption+'</div>'
 }
 
 function review() {
@@ -146,9 +163,10 @@ function repaint(force=false) {
   const show = event && t-event.t < 1.1
   $('eventBadge').hidden = !show
   if (show) {
-    const simultaneous = run.events.filter(e=>e.t===event.t)
-    $('eventBadge').textContent = [...new Set(simultaneous.map(e=>direction(e.kind)))].join(' + ')
-    $('eventBadge').className = ['review','alert'].includes(event.kind) ? 'gold' : ''
+    const simultaneous = selection?.t===event.t && Math.abs(t-event.t)<.02 ?
+      [selection] : run.events.filter(e=>e.t===event.t)
+    $('eventBadge').textContent = [...new Set(simultaneous.map(eventTitle))].join(' + ')
+    $('eventBadge').className = simultaneous.some(e=>['review','alert'].includes(e.kind)) ? 'gold' : ''
   }
 }
 
@@ -274,6 +292,7 @@ function show(mode, key=active, initial) {
     $('filter').querySelector('[value=entry]').textContent = sample?'Along arrow':'Entries'
     $('filter').querySelector('[value=exit]').textContent = sample?'Against arrow':'Exits'
     $('filter').value = 'all'
+    clipSummary()
     events()
   }
   exportMenu(run.name,links)
@@ -333,6 +352,11 @@ function init() {
     if ($('player').getBoundingClientRect().bottom < 40) $('player').scrollIntoView({block:'start'})
   }
   $('filter').onchange = events
+  $('heldFilter').onclick = () => {
+    $('filter').value = 'held'
+    events()
+    $('events').querySelector('button')?.focus()
+  }
   $('screens').onclick = $('play').onclick = toggle
   $('scrub').oninput = $('inspect').oninput = e => seek(+e.target.value)
   $('inspect').onpointermove = e => {

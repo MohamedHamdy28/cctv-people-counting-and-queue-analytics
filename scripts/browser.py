@@ -169,37 +169,105 @@ def check(page, url, capture, analyze):
             else counts_at(recording, recording["duration"])
         )
         assert page.locator(".metric strong").all_inner_texts()[:2] == expected
+        if key == "entrance":
+            check_guard(recording)
+        else:
+            assert page.locator("#guardSummary").is_hidden()
+            assert page.input_value("#filter") == "all"
         check_report(key)
         page.goto(url.rstrip("/") + f"/?camera={key}&t=0.5")
         settled()
         assert page.get_attribute("#cameras [aria-pressed=true]", "data-id") == key
         assert abs(page.locator("#video").evaluate("v=>v.currentTime") - 0.5) < 0.02
 
-    def upload_profile():
-        assert not page.is_checked("#crowd")
-        assert "make crowd-model" in page.inner_text("#modelHelp")
-        page.check("#crowd")
+    def check_guard(recording):
+        held = [e for e in recording["events"] if e.get("proposed")]
+        assert recording["config"]["guard"] and held
+        assert len(held) == recording["summary"]["held"]
+        frame = recording["frames"][-1]
+        total = frame["entries"] + frame["exits"]
+        assert total == sum(e["kind"] in ("entry", "exit") for e in recording["events"])
+        assert f"{total} predicted" in page.inner_text("#predicted")
+        assert page.inner_text("#heldFilter") == f"{len(held)} held for review"
+        page.click("#heldFilter")
+        assert page.input_value("#filter") == "held"
+        assert page.locator(".event").count() == len(held)
+        for i in {0, len(held) - 1}:
+            event = held[i]
+            title = "Held · " + (
+                "Along arrow" if event["proposed"] == "entry" else "Against arrow"
+            )
+            row = page.locator(".event").nth(i)
+            assert title in row.inner_text()
+            assert event["detail"].split("held for review. ")[-1] in row.inner_text()
+            row.click()
+            settled()
+            assert row.get_attribute("aria-current") == "true"
+            assert page.inner_text("#eventBadge") == title
+            t = page.locator("#video").evaluate("v=>v.currentTime")
+            assert abs(t - event["t"]) < 0.02
+            assert page.locator(".metric strong").all_inner_texts()[:2] == counts_at(
+                recording, t
+            )
+            assert f"{total} predicted" in page.inner_text("#predicted")
+        page.select_option("#filter", "review")
+        assert page.locator(".event").count() == sum(
+            e["kind"] == "review" for e in recording["events"]
+        )
+        page.click("#edit")
+        assert page.is_checked("#guard")
         page.check("#steady")
+        assert not page.is_checked("#guard")
+        page.check("#guard")
+        assert not page.is_checked("#steady")
+        conflict = dict(recording["config"], steady=True)
+        page.set_input_files(
+            "#configFile",
+            {
+                "name": "conflict.json",
+                "mimeType": "application/json",
+                "buffer": json.dumps(conflict).encode(),
+            },
+        )
+        page.wait_for_selector('#editStatus:has-text("either Guard or Steady")')
+        assert page.is_checked("#guard")
+        page.keyboard.press("Escape")
+
+    def upload_profile():
+        assert page.is_checked("#standard")
+        assert not any(page.is_checked(k) for k in ("#crowd", "#guard", "#steady"))
+        assert "make crowd-model" in page.inner_text("#modelHelp")
+        page.check("#guard")
+        with page.expect_download() as result:
+            page.click("#save")
+        config = json.loads(result.value.path().read_text())
+        assert config["guard"] and not any(
+            config.get(k) for k in ("detail", "crowd", "steady")
+        )
+        page.check("#crowd")
         with page.expect_download() as result:
             page.click("#save")
         profile = result.value.path().read_bytes()
-        assert all(
-            json.loads(profile)[k] is True for k in ("detail", "crowd", "steady")
-        )
+        assert all(json.loads(profile)[k] is True for k in ("detail", "crowd", "guard"))
         page.click("#reset")
-        assert not page.is_checked("#crowd")
+        assert page.is_checked("#standard") and not page.is_checked("#crowd")
         page.set_input_files(
             "#configFile",
             {"name": "camera.json", "mimeType": "application/json", "buffer": profile},
         )
         page.wait_for_selector("#crowd:checked")
-        assert page.is_checked("#steady")
-        page.uncheck("#steady")
+        assert page.is_checked("#guard")
+        page.check("#steady")
+        with page.expect_download() as result:
+            page.click("#save")
+        config = json.loads(result.value.path().read_text())
+        assert config["steady"] and not config.get("guard")
+        page.check("#standard")
         page.uncheck("#crowd")
         with page.expect_download() as result:
             page.click("#save")
         config = json.loads(result.value.path().read_text())
-        assert not any(config.get(k) for k in ("detail", "crowd", "steady"))
+        assert not any(config.get(k) for k in ("detail", "crowd", "steady", "guard"))
 
     page.goto(url)
     settled()
@@ -352,7 +420,7 @@ def check(page, url, capture, analyze):
     if analyze:
         page.set_viewport_size({"width": 1366, "height": 768})
         page.click("#replay")
-        page.click("[data-id=checkout]")
+        page.click("[data-id=entrance]")
         settled()
         page.click("#upload")
         page.click("#reset")
@@ -414,14 +482,14 @@ def check(page, url, capture, analyze):
         assert "Unknown" in page.inner_text("#metrics")
         assert page.locator("#cameras button").count() == len(cameras) + 1
         assert not any(
-            recording["config"].get(k) for k in ("detail", "crowd", "steady")
+            recording["config"].get(k) for k in ("detail", "crowd", "steady", "guard")
         )
         for width in (961, 721, 390, 320):
             page.set_viewport_size({"width": width, "height": 768})
             verify_width()
     assert not errors, errors
     print(
-        "Playback, metrics, event filters, overlays, calibration, exports, comparison, recovery and viewport checks passed."
+        "Playback, metrics, Guard review, event filters, overlays, calibration, exports, comparison, recovery and viewport checks passed."
     )
 
 

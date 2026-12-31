@@ -92,7 +92,17 @@
           </section>
         </div>
         <aside>
-          <div class="panel" id="metrics"></div>
+          <div class="panel" id="metrics">
+            <div id="liveMetrics"></div>
+            <div class="caption" id="guardSummary" hidden>
+              <b id="predicted"></b>
+              <button id="heldFilter" class="gold" data-icon="history"><span id="heldCount"></span></button>
+            </div>
+            <div class="caption" id="countCheck" hidden>
+              <b class="gold"><span id="checkScope">Full clip · </span>AI-assisted check</b>
+              <span id="comparisonText"></span>
+            </div>
+          </div>
           <section class="panel" id="log">
             <div class="row">
               <h2>Event log <span id="eventCount"></span></h2>
@@ -101,6 +111,7 @@
                 <option value="entry">Entries</option>
                 <option value="exit">Exits</option>
                 <option value="zone">Zone alerts</option>
+                <option value="held" hidden>Held crossings</option>
                 <option value="review">Review</option>
               </select>
             </div>
@@ -126,6 +137,7 @@
       <dt>Net flow &amp; occupancy</dt><dd>Net flow is crossings along the arrow minus crossings against it. The sample cameras only measure movement in the scene. A site headcount requires full entrance coverage and a known starting count. Missing footage or an impossible total invalidates the estimate until reconciliation.</dd>
       <dt>In zone &amp; peak</dt><dd>Stable presence inside the marked polygon. Peak is the highest count so far. Time above threshold excludes gaps. Presence does not measure individual waiting time.</dd>
       <dt>Activity &amp; events</dt><dd>The chart and event log cover the whole run. Pick a time to inspect it. Counters follow the playhead. Replaying never writes new events.</dd>
+      <dt>Guard &amp; held crossings</dt><dd>Guard checks the track before and after each proposed crossing in a recording. A cart can hide someone's feet and make the box jump. Guard holds uncertain events out of the totals, including some real crossings. Select the held count to see the reasons, then choose an event to inspect its frame. A held crossing makes the occupancy estimate unknown.</dd>
       <dt>Sample evidence</dt><dd>Store entrance and Checkout line show two different commissaries at McChord and Kirtland. Market passage shows an art market in Budapest. Waiting area shows an outdoor waiting experiment in Bochum. All four recordings are masked. Stream health replays a separate local RTSP test using the Budapest and Bochum clips.</dd>
     </dl>
   </dialog>
@@ -137,10 +149,15 @@
       <label><input type="checkbox" id="syntheticInput"> Synthetic footage</label>
       <label id="modelChoice"><input type="checkbox" id="crowd" aria-describedby="modelHelp"> Crowd profile</label>
       <small id="modelHelp"><b id="customProfile" hidden></b> YOLOX-Tiny is the default. Crowd mode uses the slower YOLOX-M model and motion tracking. Run <code>make crowd-model</code> before using it.</small>
-      <label><input type="checkbox" id="steady"> Require sustained movement on each side</label>
-      <small>Can reduce false crossings and miss short passages. Test before relying on totals.</small>
       <video hidden muted playsinline id="source"></video>
     </section>
+    <div class="edit-tools" role="radiogroup" aria-labelledby="ruleLabel" aria-describedby="ruleHelp">
+      <strong id="ruleLabel">Crossing rule</strong>
+      <label><input type="radio" name="crossingRule" id="standard" checked> Standard</label>
+      <label><input type="radio" name="crossingRule" id="steady"> Steady</label>
+      <label><input type="radio" name="crossingRule" id="guard"> Guard</label>
+    </div>
+    <small id="ruleHelp">Steady requires sustained movement on each side. Guard checks recorded tracks for sudden jumps or reversals and holds uncertain crossings for review. Either rule can miss short passages.</small>
     <div class="edit-tools">
       <button id="drawLine" class="outline" data-icon="line">Draw line</button>
       <button id="flip" class="outline" data-icon="flip">Flip arrow</button>

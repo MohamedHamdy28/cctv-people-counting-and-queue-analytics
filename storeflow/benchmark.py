@@ -150,7 +150,7 @@ def score_scene(name, fresh=False):
             reference_source=reference["source"], comparison=metrics, audit=audit
         )
         data.update(sha256=run["sha256"], timing=run["timing"], metrics=metrics)
-        if sample:
+        if sample and name != "entrance":
             dump(SAMPLES / (name + ".json"), data)
             export(data, SAMPLES, name + "-")
             report(data, path, SAMPLES / (name + "-report.html"))

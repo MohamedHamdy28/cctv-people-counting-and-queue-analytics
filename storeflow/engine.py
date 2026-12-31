@@ -63,10 +63,13 @@ class Config(BaseModel):
     synthetic: bool = False
     detail: bool = Field(default=False, exclude_if=lambda v: not v)
     crowd: bool = Field(default=False, exclude_if=lambda v: not v)
+    guard: bool = Field(default=False, exclude_if=lambda v: not v)
     steady: bool = Field(default=False, exclude_if=lambda v: not v)
 
     @model_validator(mode="after")
     def valid(self):
+        if self.guard and self.steady:
+            raise ValueError("Choose either Guard or Steady")
         a, b = self.line
         if hypot(a[0] - b[0], a[1] - b[1]) < 0.02:
             raise ValueError("Line too short")
@@ -183,6 +186,8 @@ class Tracker:
 class Engine:
     def __init__(self, cfg, tracker=None):
         self.cfg = cfg
+        if cfg.guard:
+            raise ValueError("Guard needs recorded replay with future observations")
         if tracker is None and cfg.crowd:
             from .crowd import CrowdTracker
 

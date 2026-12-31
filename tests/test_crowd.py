@@ -112,7 +112,12 @@ def test_frozen_evidence(name):
             assert measure(run, ref) == run["metrics"]
     if name in ("entrance", "checkout"):
         sample = read(f"web/sample/{name}.json")
-        assert measure(sample, ref) == read(DEST / f"{name}-crowd.json")["metrics"]
+        file = (
+            "results/guard/entrance-guard.json"
+            if name == "entrance"
+            else DEST / f"{name}-crowd.json"
+        )
+        assert measure(sample, ref) == read(file)["metrics"]
 
 
 def test_pooled_counts():

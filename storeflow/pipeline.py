@@ -17,6 +17,7 @@ import psutil
 
 from .detector import Detector, info
 from .engine import Config, Engine
+from .guard import Evidence
 
 OUT = Path("outputs")
 DB = OUT / "storeflow.sqlite"
@@ -104,7 +105,7 @@ def export(data, folder, stem=""):
                     "queue"
                     if kind in ("alert", "clear")
                     else "line"
-                    if kind in ("entry", "exit")
+                    if kind in ("entry", "exit") or row.get("proposed")
                     else "camera"
                 )
                 quality = (
@@ -298,14 +299,25 @@ def summarize(uid, cfg, frameset, events, duration):
 
 
 def replay(uid, cfg, rows, w, h, fps, duration, video):
-    engine = Engine(cfg)
+    evidence = Evidence() if cfg.guard else None
+    # Resolve occupancy only once, after verifying the provisional events.
+    provisional = (
+        cfg.model_copy(update={"guard": False, "initial": None}) if cfg.guard else cfg
+    )
+    engine = Engine(provisional)
     history = []
     for t, dets in rows:
         if history and t - history[-1]["t"] > max(1.0, 3 / fps):
             engine.gap(history[-1]["t"] + 1 / fps)
             engine.recover(t)
         history.append(engine.step(t, dets))
+        if evidence:
+            evidence.collect(engine, t)
+    if evidence:
+        engine.events = evidence.resolve(cfg, history, engine.events)
     summary = summarize(uid, cfg, history, engine.events, duration)
+    if evidence:
+        summary["held"] = sum("proposed" in e for e in engine.events)
     gaps = [e["t"] for e in engine.events if e["kind"] == "gap"]
     ends = [e["t"] for e in engine.events if e["kind"] == "recovery"]
     summary["missing_s"] = round(sum(b - a for a, b in zip(gaps, ends)), 4)
@@ -407,15 +419,23 @@ if __name__ == "__main__":
     p.add_argument(
         "--crowd", action="store_true", help="Use YOLOX-M and motion-gated tracklets"
     )
-    p.add_argument(
+    group = p.add_mutually_exclusive_group()
+    group.add_argument(
+        "--guard",
+        action="store_true",
+        help="Review unstable line transitions in recorded video",
+    )
+    group.add_argument(
         "--steady",
         action="store_true",
         help="Also require stable passage on both sides",
     )
     a = p.parse_args()
     cfg = Config(**read(a.config))
-    if a.crowd or a.steady:
-        cfg = cfg.model_copy(update={"detail": True, "crowd": True, "steady": a.steady})
+    if a.crowd or a.steady or a.guard:
+        cfg = cfg.model_copy(
+            update={"detail": True, "crowd": True, "steady": a.steady, "guard": a.guard}
+        )
     try:
         data = analyze(a.input, cfg, reference=a.reference)
         print(OUT / data["id"], json.dumps(data["summary"], indent=2))

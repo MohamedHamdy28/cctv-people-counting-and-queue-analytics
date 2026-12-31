@@ -4,15 +4,17 @@ import {fit, geometry} from './draw.js'
 const editor = $('editor'), canvas = $('geometry')
 let source, run, config, tool, drag, url, onComplete, submitting=false
 const history = []
+const profileDefaults = {detail:false,crowd:false,steady:false,guard:false}
 const status = message => { $('editStatus').textContent=message }
 const savedKey = ()=>'storeflow-camera-'+run.config.id
 const paint = () => geometry(source,config)
 
 function validate(cfg) {
   const {line,zone} = cfg
-  for (const key of ['detail','crowd','steady']) {
+  for (const key of Object.keys(profileDefaults)) {
     if (key in cfg && typeof cfg[key] !== 'boolean') throw new Error(key+' must be true or false.')
   }
+  if (cfg.guard && cfg.steady) throw new Error('Choose either Guard or Steady.')
   if (!Array.isArray(line) || line.length!==2) throw new Error('Select both line endpoints.')
   if (!Array.isArray(zone) || zone.length<3 || zone.length>32) throw new Error('Select 3 to 32 zone corners.')
   for (const p of line.concat(zone)) {
@@ -60,7 +62,7 @@ function load(next) {
   history.length = 0
   for (const key of ['threshold','hold','initial']) $(key).value = config[key] ?? ''
   $('coverage').checked = config.coverage
-  $('steady').checked = !!config.steady
+  $(config.guard?'guard':config.steady?'steady':'standard').checked = true
   $('crowd').checked = !!(config.detail && config.crowd)
   $('crowd').indeterminate = !!config.detail !== !!config.crowd
   updateProfile()
@@ -131,7 +133,7 @@ function updateProfile() {
 }
 $('crowd').onchange = updateProfile
 const defaults = ()=>$('uploadPanel').hidden ? run.config : {
-  ...run.config,name:'Local recording',coverage:false,initial:null,synthetic:false,detail:false,crowd:false,steady:false
+  ...run.config,name:'Local recording',coverage:false,initial:null,synthetic:false,...profileDefaults
 }
 $('reset').onclick = ()=>load(defaults())
 $('applyCoords').onclick = ()=>{
@@ -151,7 +153,7 @@ $('configFile').onchange = async e=>{
   try {
     if (file.size>65536) throw new Error('Choose a JSON file smaller than 64 KiB.')
     const data=JSON.parse(await file.text())
-    const base={...defaults(),detail:false,crowd:false,steady:false}
+    const base={...defaults(),...profileDefaults}
     const merged=Object.fromEntries(Object.keys(base).map(k=>[k,data[k]??base[k]]))
     if (data.initial===null) merged.initial=null
     load(validate(merged))
@@ -165,6 +167,7 @@ async function settings() {
     config[key]=$(key).value==='' ? null : $(key).valueAsNumber
   }
   config.steady=$('steady').checked
+  config.guard=$('guard').checked
   config.coverage=$('coverage').checked
   if (!$('uploadPanel').hidden && !$('crowd').indeterminate) {
     config.crowd=config.detail=$('crowd').checked

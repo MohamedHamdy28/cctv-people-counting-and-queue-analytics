@@ -374,7 +374,7 @@ def run(args, stack, done):
     if len({(c.scale, c.low) for c in configs.values()}) != 1:
         raise ValueError("The shared detector requires matching scale and low settings")
     for n, c in configs.items():
-        if c.detail or c.crowd or c.steady:
+        if c.detail or c.crowd or c.steady or c.guard:
             raise ValueError("Crowd analysis options require recorded input")
         if c.id != n:
             raise ValueError("Camera id must match its configuration filename")
