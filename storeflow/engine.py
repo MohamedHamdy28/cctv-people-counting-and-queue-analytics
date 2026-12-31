@@ -65,6 +65,13 @@ class Config(BaseModel):
     crowd: bool = Field(default=False, exclude_if=lambda v: not v)
     guard: bool = Field(default=False, exclude_if=lambda v: not v)
     steady: bool = Field(default=False, exclude_if=lambda v: not v)
+    lane_height: float | None = Field(
+        default=None,
+        ge=0.12,
+        le=0.6,
+        exclude_if=lambda v: v is None,
+        description="Single-file lane only. Fraction of frame height from floor line to upper motion band.",
+    )
 
     @model_validator(mode="after")
     def valid(self):
@@ -73,6 +80,17 @@ class Config(BaseModel):
         a, b = self.line
         if hypot(a[0] - b[0], a[1] - b[1]) < 0.02:
             raise ValueError("Line too short")
+        if self.lane_height is not None:
+            if not self.guard or self.anchor != 1:
+                raise ValueError("Lane assist needs Guard and a foot anchor")
+            if (
+                abs(a[1] - b[1]) > 0.02
+                or not 0.1 <= abs(a[0] - b[0]) <= 0.4
+                or min(a[1], b[1]) < self.lane_height
+            ):
+                raise ValueError(
+                    "Use a level single-file gate spanning 10–40% of the frame with room above it"
+                )
         if self.low > self.confidence:
             raise ValueError("Low threshold exceeds confirmation threshold")
         e = edges(self.zone)

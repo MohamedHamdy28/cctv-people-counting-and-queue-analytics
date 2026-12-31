@@ -204,6 +204,21 @@
       "default": false,
       "title": "Steady",
       "type": "boolean"
+    },
+    "lane_height": {
+      "anyOf": [
+        {
+          "maximum": 0.6,
+          "minimum": 0.12,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Single-file lane only. Fraction of frame height from floor line to upper motion band.",
+      "title": "Lane Height"
     }
   },
   "required": [

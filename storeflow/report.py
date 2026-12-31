@@ -90,6 +90,8 @@ def report(data, source, path):
         tag = "Masked supermarket recording"
         credit = "<small>Shopping carts · Ljubljana · Barbara Rezar Grilc, Sounds of Changes · CC BY 3.0 · Cropped, blurred and annotated</small>"
         note = "The gate marks the edge of the entry lane. Compare estimated line time with confirmation time. A slow approach can delay the reported event. The strip counts nearby people, including sideways movement."
+    if cfg.lane_height is not None:
+        note += f" Lane motion supplied {s['lane_estimates']} estimated crossings without a verified person path. These are included in totals. {s['lane_reviews']} other motion flags require review and are excluded. Check estimates for movement by carts and for merged groups."
     timeline = (
         "".join(
             f"<tr><td>{e['t']:.2f} s</td><td>{escape(e['kind'].title())}</td><td>{e['track'] or '—'}</td><td>{escape(e['detail'])}</td></tr>"

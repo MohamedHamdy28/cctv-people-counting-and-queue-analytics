@@ -1,4 +1,4 @@
-"""Compare v1.1 Crowd and Guard on one local recording. Print aggregate JSON only."""
+"""Compare Crowd, Guard and optional lane assistance on one local recording. Print aggregate JSON only."""
 
 import argparse
 from bisect import bisect_left, bisect_right
@@ -13,6 +13,7 @@ from .engine import Config
 from .evaluate import measure
 from .pipeline import frames, read, replay
 from .review import Reference
+from .lane import LaneMotion
 
 
 def unsupported_windows(config, rows, crossings):
@@ -53,12 +54,17 @@ def verify(source, config, reference, detector=None):
     if base.low != 0.08 or base.scale != 416:
         raise ValueError("Use the v1.1 detector settings (low 0.08, scale 416).")
     crowd = base.model_copy(
-        update=dict(detail=True, crowd=True, steady=False, guard=False)
+        update=dict(
+            detail=True, crowd=True, steady=False, guard=False, lane_height=None
+        )
     )
     if detector is None:
         detector = Detector(crowd)
+    motion = LaneMotion(base) if base.lane_height is not None else None
     rows = []
     for t, image, fps, duration in frames(Path(source).resolve()):
+        if motion is not None:
+            motion.add(t, image)
         rows.append((t, detector(image)))
     h, w = image.shape[:2]
     duration = round(max(duration, rows[-1][0] + 1 / fps), 6)
@@ -78,13 +84,31 @@ def verify(source, config, reference, detector=None):
         raise ValueError("Provide a crossings list with times inside the recording.")
     missing = unsupported_windows(crowd, rows, labels.crossings)
     scores = {}
-    for name in ("crowd", "guard"):
-        cfg = crowd.model_copy(update={"guard": name == "guard"})
-        run = replay("local", cfg, rows, w, h, fps, duration, "")
+    for name in ("crowd", "guard", "lane") if motion else ("crowd", "guard"):
+        cfg = crowd.model_copy(
+            update={
+                "guard": name != "crowd",
+                "lane_height": base.lane_height if name == "lane" else None,
+            }
+        )
+        run = replay(
+            "local",
+            cfg,
+            rows,
+            w,
+            h,
+            fps,
+            duration,
+            "",
+            motion=motion if name == "lane" else None,
+        )
         metrics = measure(run, labels.model_dump())
         metrics.pop("errors")
         metrics["held"] = run["summary"].get("held", 0)
         metrics["unsupported_windows"] = missing
+        if name == "lane":
+            metrics["lane_estimates"] = run["summary"]["lane_estimates"]
+            metrics["lane_reviews"] = run["summary"]["lane_reviews"]
         scores[name] = metrics
         del run
     return scores

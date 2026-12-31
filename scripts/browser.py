@@ -237,6 +237,22 @@ def check(page, url, capture, analyze):
         assert not page.is_checked("#guard")
         page.check("#guard")
         assert not page.is_checked("#steady")
+        assert page.is_visible("#laneSettings") and not page.is_checked("#assist")
+        page.check("#assist")
+        assert page.is_visible("#bandHeight")
+        if not page.is_visible("#coordsLine"):
+            page.click("summary:has-text('Edit normalized coordinates')")
+        page.fill("#coordsLine", "[[0.77,0.6],[0.52,0.6]]")
+        page.click("#applyCoords")
+        page.fill("#bandHeight", "33")
+        with page.expect_download() as saved:
+            page.click("#save")
+        from_disk = json.loads(saved.value.path().read_text())
+        assert from_disk["lane_height"] == 0.33 and from_disk["guard"]
+        page.check("#steady")
+        assert not page.is_visible("#laneSettings")
+        page.check("#guard")
+        page.uncheck("#assist")
         conflict = dict(recording["config"], steady=True)
         page.set_input_files(
             "#configFile",

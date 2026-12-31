@@ -92,6 +92,14 @@ function regions(ctx, config, editing=false) {
   }
   if (line.length === 2) {
     const [[x,y],[u,v]] = line
+    if (Number.isFinite(config.lane_height)) {
+      const depth = height*config.lane_height
+      const top = (y+v)*.5-depth
+      for (let i=0; i<2; i++) {
+        const lo = top+i*depth/3, hi = top+(i+1)*depth/3
+        path(c,[[x,lo],[u,lo],[u,hi],[x,hi]],'#ffcb76',1.5,'#ffcb761f')
+      }
+    }
     const theta = Math.atan2(v-y,u-x) + Math.PI/2
     const a = .88*x+.12*u, b = .88*y+.12*v
     const len = clamp(width/20,24,42)

@@ -158,6 +158,11 @@
       <label><input type="radio" name="crossingRule" id="guard"> Guard</label>
     </div>
     <small id="ruleHelp">Steady requires sustained movement on each side. Guard checks recorded tracks for sudden jumps or reversals and holds uncertain crossings for review. Either rule can miss short passages.</small>
+    <div class="edit-tools" id="laneSettings" hidden>
+      <label><input type="checkbox" id="assist"> Lane assist</label>
+      <label id="bandLabel" hidden>Floor to upper band (% of height) <input type="number" id="bandHeight" min="12" max="60" value="33" step="1"></label>
+    </div>
+    <small id="laneHelp" hidden>Tested with Crowd profile on one narrow aisle viewed from above at 4 fps or faster. Draw a level floor line and align the two amber bands with upper bodies. Motion adds estimates only when Guard holds crossings and accepts none between gaps. Otherwise check the review flags. Carts can trigger motion.</small>
     <div class="edit-tools">
       <button id="drawLine" class="outline" data-icon="line">Draw line</button>
       <button id="flip" class="outline" data-icon="flip">Flip arrow</button>

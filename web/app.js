@@ -28,7 +28,7 @@ function direction(kind) {
 }
 
 const held = e => e.kind==='review' && ['entry','exit'].includes(e.proposed)
-const eventTitle = e => held(e) ? 'Held · '+direction(e.proposed) : direction(e.kind)
+const eventTitle = e => e.source==='lane' ? direction(e.kind)+' · Estimate' : held(e) ? 'Held · '+direction(e.proposed) : direction(e.kind)
 
 function events() {
   const filter = $('filter').value
@@ -41,7 +41,7 @@ function events() {
     const simple = ['entry','exit'].includes(event.kind)
     const title = eventTitle(event)
     const reason = held(event) ? event.detail?.replace(/^(Entry|Exit) held for review\. /,'') : event.detail
-    const detail = [event.track != null && 'Track '+String(event.track).padStart(2,'0'),
+    const detail = event.source==='lane' ? 'Lane motion · Check video' : [event.track != null && 'Track '+String(event.track).padStart(2,'0'),
       simple && event.line_time!=null ? 'Est. line '+clock(event.line_time,true)+' · Confirmed' : !simple && reason].filter(Boolean).join(' · ')
     return '<div role="listitem"><button class="event" data-index="'+i+'"><span class="symbol '+color+'">'+
       icon(symbol)+'</span><span>'+esc(title)+'<small>'+esc(detail)+'</small></span><time>'+
@@ -72,7 +72,7 @@ function clipSummary() {
   const hasHeld = guarded && summary.held>0
   $('filter').querySelector('[value=held]').hidden = !hasHeld
   if (guarded) {
-    $('predicted').textContent = 'Full clip · '+(summary.entries+summary.exits)+' predicted'
+    $('predicted').textContent = 'Full clip · '+(summary.entries+summary.exits)+' predicted'+(summary.lane_estimates ? ' · '+summary.lane_estimates+' from motion' : '')
     $('heldCount').textContent = summary.held+' held for review'
     $('heldFilter').disabled = !hasHeld
     $('heldFilter').title = hasHeld ? 'Show crossings held by Guard' : 'Guard held no crossings'

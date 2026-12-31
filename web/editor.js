@@ -16,6 +16,13 @@ function validate(cfg) {
   }
   if (cfg.guard && cfg.steady) throw new Error('Choose either Guard or Steady.')
   if (!Array.isArray(line) || line.length!==2) throw new Error('Select both line endpoints.')
+  if (cfg.lane_height!=null) {
+    if (!cfg.guard || (cfg.anchor??1)!==1 || !Number.isFinite(cfg.lane_height) || cfg.lane_height<.12 || cfg.lane_height>.60)
+      throw new Error('Lane assist needs Guard, a foot anchor and a band height from 12 to 60%.')
+    const [[x,y],[u,v]]=line
+    if (Math.abs(y-v)>.02 || Math.abs(u-x)<.10 || Math.abs(u-x)>.40 || Math.min(y,v)<cfg.lane_height)
+      throw new Error('Use a level gate spanning 10–40% of the frame with room above it.')
+  }
   if (!Array.isArray(zone) || zone.length<3 || zone.length>32) throw new Error('Select 3 to 32 zone corners.')
   for (const p of line.concat(zone)) {
     if (!Array.isArray(p) || p.length!==2 || !p.every(v=>Number.isFinite(v) && v>=0 && v<=1))
@@ -63,6 +70,9 @@ function load(next) {
   for (const key of ['threshold','hold','initial']) $(key).value = config[key] ?? ''
   $('coverage').checked = config.coverage
   $(config.guard?'guard':config.steady?'steady':'standard').checked = true
+  $('assist').checked = config.lane_height != null
+  $('bandHeight').value = +(100*(config.lane_height??.33)).toFixed(4)
+  lanePreview()
   $('crowd').checked = !!(config.detail && config.crowd)
   $('crowd').indeterminate = !!config.detail !== !!config.crowd
   updateProfile()
@@ -126,6 +136,18 @@ $('undo').onclick = ()=>{
   config.zone=last.zone
   sync()
 }
+function lanePreview() {
+  config.guard = $('guard').checked
+  config.steady = $('steady').checked
+  const enabled = config.guard && $('assist').checked
+  $('laneSettings').hidden = !config.guard
+  $('laneHelp').hidden = $('bandLabel').hidden = !enabled
+  if (enabled) config.lane_height = $('bandHeight').valueAsNumber/100
+  else delete config.lane_height
+  paint()
+}
+for (const key of ['standard','steady','guard','assist','bandHeight']) $(key).oninput=lanePreview
+
 function updateProfile() {
   $('customProfile').hidden = !$('crowd').indeterminate
   $('customProfile').textContent = config.detail ?
@@ -133,7 +155,7 @@ function updateProfile() {
 }
 $('crowd').onchange = updateProfile
 const defaults = ()=>$('uploadPanel').hidden ? run.config : {
-  ...run.config,name:'Local recording',coverage:false,initial:null,synthetic:false,...profileDefaults
+  ...run.config,name:'Local recording',coverage:false,initial:null,synthetic:false,lane_height:null,...profileDefaults
 }
 $('reset').onclick = ()=>load(defaults())
 $('applyCoords').onclick = ()=>{
@@ -155,6 +177,8 @@ $('configFile').onchange = async e=>{
     const data=JSON.parse(await file.text())
     const base={...defaults(),...profileDefaults}
     const merged=Object.fromEntries(Object.keys(base).map(k=>[k,data[k]??base[k]]))
+    if(data.lane_height!=null) merged.lane_height=data.lane_height
+    else delete merged.lane_height
     if (data.initial===null) merged.initial=null
     load(validate(merged))
   } catch(e) {status('Cannot load configuration. '+e.message)}
@@ -166,6 +190,7 @@ async function settings() {
     if (!$(key).checkValidity()) throw new Error('Enter a valid '+key+' value.')
     config[key]=$(key).value==='' ? null : $(key).valueAsNumber
   }
+  lanePreview()
   config.steady=$('steady').checked
   config.guard=$('guard').checked
   config.coverage=$('coverage').checked

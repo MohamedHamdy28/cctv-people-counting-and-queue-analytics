@@ -18,6 +18,7 @@ import psutil
 from .detector import Detector, info
 from .engine import Config, Engine
 from .guard import Evidence
+from .lane import LaneMotion, assist
 
 OUT = Path("outputs")
 DB = OUT / "storeflow.sqlite"
@@ -105,11 +106,16 @@ def export(data, folder, stem=""):
                     "queue"
                     if kind in ("alert", "clear")
                     else "line"
-                    if kind in ("entry", "exit") or row.get("proposed")
+                    if kind in ("entry", "exit")
+                    or row.get("proposed")
+                    or row.get("source") == "lane_review"
                     else "camera"
                 )
                 quality = (
-                    "review" if kind in ("gap", "review", "recovery") else "observed"
+                    "review"
+                    if kind in ("gap", "review", "recovery")
+                    or row.get("source") == "lane"
+                    else "observed"
                 )
                 if key == "counts" and row["occupancy"] is None:
                     quality = "occupancy unknown"
@@ -157,6 +163,12 @@ def annotate(bgr, frame, cfg):
     cv2.addWeighted(im, 0.9, mask, 0.1, 0, im)
     cv2.polylines(im, [poly], True, MINT, 2, cv2.LINE_AA)
     a, b = map(xy, cfg.line)
+    if cfg.lane_height is not None:
+        height = cfg.lane_height * h
+        top = (a[1] + b[1]) / 2 - height
+        for i in range(3):
+            y = round(top + i * height / 3)
+            cv2.line(im, (a[0], y), (b[0], y), (73, 184, 247), 2)
     cv2.line(im, a, b, NAVY, 5, cv2.LINE_AA)
     cv2.line(im, a, b, MINT, 3, cv2.LINE_AA)
     m = (np.array(a) + b) / 2
@@ -298,7 +310,9 @@ def summarize(uid, cfg, frameset, events, duration):
     )
 
 
-def replay(uid, cfg, rows, w, h, fps, duration, video):
+def replay(uid, cfg, rows, w, h, fps, duration, video, *, motion=None):
+    if cfg.lane_height is not None and (not cfg.guard or fps < 4):
+        raise ValueError("Lane assist requires Guard and at least 4 fps")
     evidence = Evidence() if cfg.guard else None
     # Resolve occupancy only once, after verifying the provisional events.
     provisional = (
@@ -315,7 +329,14 @@ def replay(uid, cfg, rows, w, h, fps, duration, video):
             evidence.collect(engine, t)
     if evidence:
         engine.events = evidence.resolve(cfg, history, engine.events)
+    if cfg.lane_height is not None:
+        added = assist(cfg, history, engine.events, motion)
     summary = summarize(uid, cfg, history, engine.events, duration)
+    if cfg.lane_height is not None:
+        summary["lane_estimates"] = added
+        summary["lane_reviews"] = sum(
+            e.get("source") == "lane_review" for e in engine.events
+        )
     if evidence:
         summary["held"] = sum("proposed" in e for e in engine.events)
     gaps = [e["t"] for e in engine.events if e["kind"] == "gap"]
@@ -360,6 +381,7 @@ def analyze(source, cfg, uid=None, detector=None, reference=None):
     try:
         start = utc()
         detector = detector or Detector(cfg)
+        motion = LaneMotion(cfg) if cfg.lane_height is not None else None
         rows = []
         times = []
         rss = 0
@@ -370,6 +392,10 @@ def analyze(source, cfg, uid=None, detector=None, reference=None):
                     h, w = im.shape[:2]
                     video = Video(stack, folder / "video.mp4", w, h, fps)
                 then = time.perf_counter()
+                if motion is not None:
+                    if fps < 4:
+                        raise ValueError("Lane assist needs at least 4 fps")
+                    motion.add(t, im)
                 rows.append((t, detector(im)))
                 times.append(1000 * (time.perf_counter() - then))
                 rss = max(rss, process.memory_info().rss)
@@ -378,7 +404,15 @@ def analyze(source, cfg, uid=None, detector=None, reference=None):
                     status("running", min(89, int(t * 90 / (duration or 600))))
         duration = round(max(duration, rows[-1][0] + 1 / fps), 6)
         data = replay(
-            uid, cfg, rows, w, h, fps, duration, f"/api/v1/runs/{uid}/files/video.mp4"
+            uid,
+            cfg,
+            rows,
+            w,
+            h,
+            fps,
+            duration,
+            f"/api/v1/runs/{uid}/files/video.mp4",
+            motion=motion,
         )
         with ExitStack() as stack:
             annotated = Video(stack, folder / "annotated.mp4", w, h, fps)
@@ -432,9 +466,16 @@ if __name__ == "__main__":
     )
     a = p.parse_args()
     cfg = Config(**read(a.config))
+    if a.steady and cfg.lane_height is not None:
+        p.error("Lane assist needs Guard. Remove lane_height before choosing Steady.")
     if a.crowd or a.steady or a.guard:
         cfg = cfg.model_copy(
-            update={"detail": True, "crowd": True, "steady": a.steady, "guard": a.guard}
+            update={
+                "detail": True,
+                "crowd": True,
+                "steady": a.steady,
+                "guard": a.guard or cfg.lane_height is not None,
+            }
         )
     try:
         data = analyze(a.input, cfg, reference=a.reference)
