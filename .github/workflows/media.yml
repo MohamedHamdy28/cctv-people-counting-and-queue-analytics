@@ -12,21 +12,21 @@ jobs:
       - name: Fetch the isolated media tag
         uses: actions/checkout@v4
         with:
-          ref: 89715c1a77397d7f040a7c2f4ade981b170296ff
+          ref: ca62535dfed572fe2e9855ea6fc61f51b04e908c
           persist-credentials: false
       - name: Verify each public download
         run: |
-          echo "af535db2d6ad78f2de0d67cb91da37097d06e6f43b631da42bd083e7324a1720  SHA256SUMS.txt" | sha256sum -c -
+          echo "f18c400d24a915302e24cf81241733b14bcc286762d752b870f85946b71a683e  SHA256SUMS.txt" | sha256sum -c -
           sha256sum -c SHA256SUMS.txt
       - name: Attach missing files to the verified recording release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/505368711")
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/505407018")
           tag=$(jq -r .tag_name <<< "$release")
-          [[ "$tag" == v1.0.0 ]]
-          for asset in StoreFlow.mp4 Comparison.mp4 Pilot.mp4 Entrance.mp4 Diagnostic.jpg door-report.pdf queue-report.pdf StoreFlow-replay.zip Measurements.zip SHA256SUMS.txt; do
+          [[ "$tag" == v1.1.0 ]]
+          for asset in StoreFlow.mp4 Supermarket.mp4 Comparison.mp4 Pilot.mp4 Entrance.mp4 Diagnostic.jpg door-report.pdf queue-report.pdf StoreFlow-replay.zip Measurements.zip SHA256SUMS.txt; do
             if ! jq -e --arg file "$asset" '.assets[] | select(.name == $file)' <<< "$release" > /dev/null; then
               gh release upload "$tag" "$asset" --repo "$GITHUB_REPOSITORY"
             fi
