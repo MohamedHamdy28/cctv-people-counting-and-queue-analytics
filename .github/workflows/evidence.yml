@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [door, queue, normal, dim, stress, later]
+        scene: [entrance, entrance2, checkout, lane, exit]
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'

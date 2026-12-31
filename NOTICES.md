@@ -18,3 +18,9 @@ A [maintainer discussed Apache 2.0 for a backbone package](https://github.com/Me
 - [Manrope](web/fonts/SOURCE.md) ships unmodified with its [SIL Open Font License 1.1 and copyright notice](web/fonts/OFL.txt). Interface icons and mark are drawn here.
 - The application imports separately installed dependencies pinned in [requirements.txt](requirements.txt). ONNX Runtime, FastAPI, Pydantic and PyAV use MIT terms, NumPy, SciPy and Uvicorn use BSD terms, Pillow uses the HPND-style PIL license. OpenCV uses Apache 2.0, with separate terms for Python packaging and linked libraries. Pytest and HTTPX are test tools. psutil uses BSD terms. Consult each wheel’s notices for transitive components including linked codecs.
 - [MediaMTX](https://github.com/bluenviron/mediamtx/blob/v1.15.6/LICENSE) is MIT and downloaded separately for loopback simulation. The simulator and media build invoke independently installed FFmpeg and ffprobe. [FFmpeg licensing](https://ffmpeg.org/legal.html) depends on the build, including GPL configurations with libx264. No encoder, native library, Docker image or broker is redistributed here. Review codec and H.264 obligations before packaging your own build. Browser checks and PDF printing use Playwright (Apache 2.0) and a locally installed Chromium browser.
+
+### Supermarket recordings
+
+The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.
+
+[Supermarket sources, credits and changes](docs/supermarkets.md) cover McChord, March ARB, Kirtland and two archival USDA excerpts. DVIDS and the archive designate these works as public domain. Follow the linked usage conditions, preserve the notices, and review applicable privacy, trademark and likeness rights separately.

@@ -24,3 +24,8 @@ tools/
 *.pt
 *.log
 .DS_Store
+!web/sample/entrance.mp4
+!web/sample/checkout.mp4
+!fixtures/entrance2.mp4
+!fixtures/exit.mp4
+!fixtures/lane.mp4

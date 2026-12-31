@@ -18,7 +18,9 @@ RESULTS = Path("results")
 
 
 def source(name):
-    return (SAMPLES if name in DEV else Path("fixtures")) / f"{name}.mp4"
+    return (
+        SAMPLES if name in (*DEV, "entrance", "checkout") else Path("fixtures")
+    ) / f"{name}.mp4"
 
 
 def detections(name, cfg, refresh=False):
