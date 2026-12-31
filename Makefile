@@ -55,3 +55,10 @@ REFERENCE ?= fixtures/door.json
 export DIAG_INPUT DIAG_CONFIG REFERENCE
 diagnose:
 	$(PY) -m storeflow.diagnose "$$DIAG_INPUT" --config "$$DIAG_CONFIG" --baseline 0.45 --reference "$$REFERENCE"
+
+.PHONY: crowd-model crowd
+crowd-model:
+	$(PY) -m storeflow.detector --detail
+
+crowd:
+	$(PY) -m storeflow.pipeline "$$INPUT" --config "$$CONFIG" --crowd

@@ -1,5 +1,6 @@
-"""YOLOX-Tiny ONNX, COCO class 0 only. No access to reference trajectories."""
+"""YOLOX ONNX, COCO class 0 only. No access to reference trajectories."""
 
+import argparse
 import hashlib
 from pathlib import Path
 import os
@@ -14,33 +15,63 @@ URL = "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/
 SHA256 = "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"
 
 
-def ready():
-    return MODEL.is_file() and hashlib.sha256(MODEL.read_bytes()).hexdigest() == SHA256
+DETAIL = Path("models/yolox_m.onnx")
+DETAIL_URL = URL.replace("tiny", "m")
+DETAIL_SHA = "21ff6cfdeb53b013bac2249599e55f00bff3cfdfdab37ed7a4620818c1d15b3f"
+
+
+def info(detail=False):
+    if detail:
+        return DETAIL, DETAIL_SHA, DETAIL_URL, "YOLOX-M"
+    return MODEL, SHA256, URL, "YOLOX-Tiny"
+
+
+def ready(detail=False):
+    path, digest, *_ = info(detail)
+    if not path.is_file():
+        return False
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest() == digest
+
+
+def exposure(canvas):
+    # Lift shadows only in under-exposed footage. Estimate before letterboxing.
+    sample = cv2.cvtColor(canvas[::8, ::8], cv2.COLOR_BGR2GRAY)
+    level = np.percentile(sample, 85)
+    if level >= 145:
+        return canvas
+    gain = min(3.5, 145 / max(1, level))
+    return cv2.convertScaleAbs(canvas, alpha=gain)
 
 
 class Detector:
     def __init__(self, cfg):
-        if not ready():
-            raise ValueError("Missing or invalid YOLOX-Tiny. Run make model.")
+        self.detail = cfg.detail
+        path, _, _, name = info(cfg.detail)
+        if not ready(cfg.detail):
+            target = "crowd-model" if cfg.detail else "model"
+            raise ValueError(f"Missing or invalid {name}. Run make {target}.")
+        self.size = 640 if cfg.detail else 416
         self.low = cfg.low
-        self.scale = cfg.scale
+        self.scale = self.size if cfg.detail else cfg.scale
         options = ort.SessionOptions()
         options.intra_op_num_threads = options.inter_op_num_threads = 1
         self.net = ort.InferenceSession(
-            str(MODEL), options, providers=["CPUExecutionProvider"]
+            str(path), options, providers=["CPUExecutionProvider"]
         )
         coords = []
         for stride in (8, 16, 32):
-            size = 416 // stride
+            size = self.size // stride
             coords.extend((x, y, stride) for y in range(size) for x in range(size))
         self.grid = np.asarray(coords, np.float32)
 
     def __call__(self, bgr):
         h, w = bgr.shape[:2]
         ratio = self.scale / max(w, h)
-        canvas = np.full((416, 416, 3), 114, np.uint8)
+        canvas = np.full((self.size, self.size, 3), 114, np.uint8)
         rw, rh = max(1, int(w * ratio)), max(1, int(h * ratio))
-        canvas[:rh, :rw] = cv2.resize(bgr, (rw, rh))
+        resized = cv2.resize(bgr, (rw, rh))
+        canvas[:rh, :rw] = exposure(resized) if self.detail else resized
         tensor = np.ascontiguousarray(canvas.transpose(2, 0, 1)[None], dtype=np.float32)
         pred = self.net.run(None, {"images": tensor})[0][0]
         score = pred[:, 4] * pred[:, 5]
@@ -52,7 +83,9 @@ class Detector:
         wh = np.exp(p[:, 2:4]) * g[:, 2:]
         tl = mid - wh * 0.5
         rect = np.column_stack((tl, wh))
-        ids = cv2.dnn.NMSBoxes(rect.tolist(), s.tolist(), self.low, 0.5)
+        ids = cv2.dnn.NMSBoxes(
+            rect.tolist(), s.tolist(), self.low, 0.6 if self.detail else 0.5
+        )
         corners = np.clip(np.column_stack((tl, tl + wh)) / [rw, rh, rw, rh], 0, 1)
         return [
             (*corners[i].tolist(), float(s[i]))
@@ -62,13 +95,17 @@ class Detector:
 
 
 if __name__ == "__main__":
-    if not ready():
-        MODEL.parent.mkdir(exist_ok=True)
-        with urllib.request.urlopen(URL, timeout=60) as response:
-            binary = response.read(22_000_000)
-        if hashlib.sha256(binary).hexdigest() != SHA256:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--detail", action="store_true")
+    args = parser.parse_args()
+    path, sha, url, _ = info(args.detail)
+    if not ready(args.detail):
+        path.parent.mkdir(exist_ok=True)
+        with urllib.request.urlopen(url, timeout=90) as response:
+            binary = response.read(103_000_000 if args.detail else 22_000_000)
+        if hashlib.sha256(binary).hexdigest() != sha:
             raise SystemExit("Unexpected model checksum, download discarded")
-        temp = MODEL.with_suffix(f".{os.getpid()}.part")
+        temp = path.with_suffix(f".{os.getpid()}.part")
         temp.write_bytes(binary)
-        temp.replace(MODEL)
-    print(f"Verified {MODEL} sha256 {SHA256}")
+        temp.replace(path)
+    print(f"Verified {path} sha256 {sha}")

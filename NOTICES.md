@@ -8,6 +8,8 @@ The [Megvii YOLOX repository](https://github.com/Megvii-BaseDetection/YOLOX) pub
 
 The separately downloaded [YOLOX-Tiny ONNX model](https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.onnx) comes from the [0.1.1rc0 release](https://github.com/Megvii-BaseDetection/YOLOX/releases/tag/0.1.1rc0). The recorded SHA-256 is `427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7`. This is a digest of the file tested here, not an upstream signature. Fixed input is 416 × 416 BGR with top-left placement, 114 padding and no mean normalization. The adapter retains COCO class 0.
 
+The optional recorded crowd profile uses [YOLOX-M ONNX](https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_m.onnx) from the same publisher and release. Its 101,259,744 bytes have SHA-256 `21ff6cfdeb53b013bac2249599e55f00bff3cfdfdab37ed7a4620818c1d15b3f`. The adapter uses a 640 × 640 BGR input, conditional exposure lift and a person suppression threshold of 0.60. The same rights caveats below apply to both downloads.
+
 A [maintainer discussed Apache 2.0 for a backbone package](https://github.com/Megvii-BaseDetection/YOLOX/issues/478). No separate, explicit license statement for this exact pretrained ONNX asset or a downstream commercial grant was located in the release or file metadata. The source license alone does not establish all weight or training-data rights. Review those rights with the publisher before commercial use or redistribution, or connect a detector licensed for your use. Download only if permitted. The replay requires no weights.
 
 ## Included assets and external tools

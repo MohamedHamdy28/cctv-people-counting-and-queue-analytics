@@ -61,6 +61,8 @@ class Config(BaseModel):
     enter_s: float = Field(default=0.3, ge=0, le=60)
     exit_s: float = Field(default=0.4, ge=0, le=60)
     synthetic: bool = False
+    detail: bool = Field(default=False, exclude_if=lambda v: not v)
+    crowd: bool = Field(default=False, exclude_if=lambda v: not v)
 
     @model_validator(mode="after")
     def valid(self):
@@ -104,6 +106,8 @@ class Track:
     queued: bool = False
     pending: float | None = None
     missing_since: float | None = None
+    confirmed: bool = True
+    best: float = 0.0
 
     def predict(self, t):
         # Limit extrapolation as the observation gets older.
@@ -174,6 +178,10 @@ class Tracker:
 class Engine:
     def __init__(self, cfg, tracker=None):
         self.cfg = cfg
+        if tracker is None and cfg.crowd:
+            from .crowd import CrowdTracker
+
+            tracker = CrowdTracker(cfg)
         self.tracker = tracker or Tracker(cfg)
         self.entries = self.exits = self.peak = self.epoch = 0
         self.above = self.peak_t = 0.0

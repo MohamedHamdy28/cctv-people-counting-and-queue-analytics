@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 import psutil
 
-from .detector import Detector, SHA256
+from .detector import Detector, info
 from .engine import Config, Engine
 
 OUT = Path("outputs")
@@ -274,8 +274,8 @@ def summarize(uid, cfg, frameset, events, duration):
         camera=cfg.id,
         config_version=SCHEMA,
         config=cfg.model_dump(mode="json"),
-        model="YOLOX-Tiny 0.1.1rc0",
-        model_sha256=SHA256,
+        model=info(cfg.detail)[3] + " 0.1.1rc0",
+        model_sha256=info(cfg.detail)[1],
         duration=duration,
         observed_s=end["t"],
         frames=len(frameset),
@@ -404,8 +404,13 @@ if __name__ == "__main__":
     p.add_argument("input", type=Path)
     p.add_argument("--config", type=Path, default=Path("configs/pilot.json"))
     p.add_argument("--reference", type=Path)
+    p.add_argument(
+        "--crowd", action="store_true", help="Use YOLOX-M and motion-gated tracklets"
+    )
     a = p.parse_args()
     cfg = Config(**read(a.config))
+    if a.crowd:
+        cfg = cfg.model_copy(update={"detail": True, "crowd": True})
     try:
         data = analyze(a.input, cfg, reference=a.reference)
         print(OUT / data["id"], json.dumps(data["summary"], indent=2))
