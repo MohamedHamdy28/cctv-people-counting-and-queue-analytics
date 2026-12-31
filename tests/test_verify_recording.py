@@ -100,3 +100,29 @@ def test_gate_visibility_uses_direction_bounds_and_distinct_frames():
     assert check(cfg, [(0, [before]), (1, [outside]), (2.1, [after])], [enter]) == 1
     assert check(cfg, [(0, [before]), (2, [(*after[:4], 0.01)])], [enter]) == 1
     assert check(cfg, [], []) == 0
+
+
+def test_cctv_aggregates_are_balanced_and_contain_no_media_or_event_logs():
+    results = json.loads(Path("results/guard/local.json").read_text())
+    assert set(results) == {"grocery", "busy", "shop"}
+    for pair in results.values():
+        crowd, guard = pair["crowd"], pair["guard"]
+        assert crowd["entries"] + crowd["exits"] == (
+            guard["entries"] + guard["exits"] + guard["held"]
+        )
+        for name in (
+            "ref_entries",
+            "ref_exits",
+            "queue_abs",
+            "samples",
+            "unsupported_windows",
+            "peak",
+            "alerts",
+        ):
+            assert crowd[name] == guard[name]
+        for m in pair.values():
+            assert all(v is None or type(v) in (int, float) for v in m.values())
+            assert m["tp"] + m["missed"] == m["ref_entries"] + m["ref_exits"]
+            assert m["tp"] + m["false"] + m["duplicates"] == m["entries"] + m["exits"]
+            assert m["mae"] == m["queue_abs"] / m["samples"]
+            assert 0 <= m["unsupported_windows"] <= m["tp"] + m["missed"]

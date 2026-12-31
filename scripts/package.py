@@ -29,7 +29,7 @@ FILES = [
     "sample/comparison.json",
     *(
         f"sample/{name}{suffix}"
-        for name in ("door", "queue", "entrance", "checkout")
+        for name in ("door", "queue", "entrance", "checkout", "carts")
         for suffix in (
             ".mp4",
             ".json",
@@ -56,7 +56,7 @@ ASSETS = [
 
 def documentation(bundle, name):
     # Resolve source-tree links in the smaller standalone archives.
-    root = "https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/blob/v1.1.0/"
+    root = "https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/blob/v1.2.0/"
 
     def link(match):
         path = match.group(1)
@@ -82,7 +82,7 @@ def package(boxes=False):
         )
         z.writestr(
             "START.txt",
-            "StoreFlow | Masked camera recordings and recorded analytics\n\nExtract everything. From this folder, run make demo or python3 scripts/serve.py demo.\nVisit http://127.0.0.1:9000/ in a browser that can play H.264. Stop with Ctrl+C.\nChoose Store entrance and Checkout line to inspect real supermarket views. Track review shows the original market test. Open Stream health for a recorded RTSP failure.\nNo model, camera or account needed. This bundle has no upload service.\n\nFull docs and licensing context at https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics\n",
+            "StoreFlow | Masked camera recordings and recorded analytics\n\nExtract everything. From this folder, run make demo or python3 scripts/serve.py demo.\nVisit http://127.0.0.1:9000/ in a browser that can play H.264. Stop with Ctrl+C.\nChoose Supermarket gate, Store entrance and Checkout line to inspect real supermarket views. Track review shows the original market test. Open Stream health for a recorded RTSP failure.\nNo model, camera or account needed. This bundle has no upload service.\n\nFull docs and licensing context at https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics\n",
         )
     with zipfile.ZipFile(RELEASE / "Measurements.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for file in [
@@ -118,6 +118,28 @@ def package(boxes=False):
                 for model in MODELS:
                     path = check(camera, model, Path("outputs"))
                     z.write(path, "detections/" + path.name)
+            for camera in ("carts", "high"):
+                path = check(camera, MODELS[1], Path("outputs"))
+                z.write(path, "detections/" + path.name)
+        for key in ("README.md", "timing.md"):
+            documentation(z, "results/guard/" + key)
+        for key in (
+            "diff.json",
+            "scores.json",
+            "local.json",
+            "timing.json",
+            "crossings.svg",
+            "live-failure.json",
+            "live-single.json",
+            "live-stuck.json",
+        ):
+            z.write("results/guard/" + key)
+        for camera in (*DEV, *TEMPORAL, *TEST, *STORES, *HOLDOUT, "carts", "high"):
+            for profile in ("crowd", "guard"):
+                z.write(f"results/guard/{camera}-{profile}.json")
+        for camera in ("carts", "high"):
+            z.write(f"fixtures/{camera}.json")
+            z.write(f"configs/{camera}.json")
         documentation(z, "results/crowd/README.md")
         for key in (
             "profiles.json",
@@ -135,10 +157,13 @@ def package(boxes=False):
         for camera in (*STORES, *HOLDOUT):
             z.write(f"fixtures/{camera}.json")
             z.write(f"configs/{camera}.json")
-        for name in ["door", "queue", "entrance", "checkout"]:
+        for name in ["door", "queue", "entrance", "checkout", "carts"]:
             for ext in ["counts.csv", "events.csv", "summary.json"]:
                 z.write(f"web/sample/{name}-{ext}")
         for f in [
+            "docs/guard.md",
+            "docs/cctv.md",
+            "docs/recordings.md",
             "docs/evaluation.md",
             "docs/crowd.md",
             "docs/supermarkets.md",

@@ -123,7 +123,7 @@ def tables(data, scores):
     lines = [
         "# Which passages can the operator trust?",
         "",
-        "Crowd is the v1.1 reference. Guard reviews line events using the same boxes and timestamps. A held proposal stays in the evidence log and contributes no crossing. Missed passages still count against recall. All references are AI-assisted. The first two recordings are new checks. Each measures a different setting. [Protocol and limitations](../../docs/guard.md) · [Source credits](../../docs/recordings.md)",
+        "Crowd is the v1.1 reference. Guard reviews line events using the same boxes and timestamps. A held proposal stays in the evidence log and contributes no crossing. Missed passages still count against recall. All references are AI-assisted. The first two recordings are new checks. Each measures a different setting. [Protocol and limitations](../../docs/guard.md) · [Source credits](../../docs/recordings.md) · [Additional CCTV checks](../../docs/cctv.md)",
         "",
         "![Extra events and missed passages](crossings.svg)",
         "",

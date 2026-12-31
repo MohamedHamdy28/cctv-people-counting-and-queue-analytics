@@ -1,5 +1,7 @@
 # What improved on crowded recordings?
 
+This is the v1.1 benchmark. The current Store entrance replay keeps the old proposals and marks uncertain crossings for review. See [the v1.2 comparison](guard.md).
+
 [All measurements and errors](../results/crowd/README.md) · [Exact profile switches](../results/crowd/profiles.json) · [Supermarket sources](supermarkets.md) · [Original association test](evaluation.md)
 
 On the same 750 masked frames the original system matched **6 of 20** directional crossings. The Crowd profile matched **16 of 20**. It missed four and produced three extra predictions. The biggest gain came from the detector path. The group dispersal clip also shows why better crossing recall need not mean better zone counts.

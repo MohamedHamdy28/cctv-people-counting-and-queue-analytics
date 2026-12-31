@@ -28,3 +28,7 @@ The appearance of U.S. Department of War (DoW) visual information does not imply
 ### Longer public recordings
 
 [Recording details and modifications](docs/recordings.md) cover the muted, masked adaptations of Barbara Rezar Grilc’s [Shopping carts](https://commons.wikimedia.org/wiki/Special:Redirect/page/75045011) for Sounds of Changes ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)) and Intel IoT Dev Kit / Cheston Contaoi's [store aisle](https://github.com/intel-iot-devkit/sample-videos/blob/7e3b6af86fe14634c6731d945d93c191d6ddedfc/store-aisle-detection.mp4) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Credit the original creators and indicate changes, including sampling, redaction, cropping and annotation. No endorsement or separate rights to likenesses or marks are implied.
+
+### Evaluation-only CCTV
+
+[Additional fixed-camera checks](docs/cctv.md) credit the sources of three aggregate evaluations. No footage, stills, per-frame observations or detection caches from these three checks are included.
