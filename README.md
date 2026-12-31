@@ -2,11 +2,31 @@
 
 **Did a shopper leave, or did a cart hide their feet?** Check the video behind a count, see when a checkout got busy and find the intervals a camera missed.
 
-[**Watch the 59-second demo**](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/13d5cb91da402852d658043d304100ccdda7ef10/StoreFlow.mp4) · [**See the 44-second retail test**](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/13d5cb91da402852d658043d304100ccdda7ef10/Supermarket.mp4) · [Download the local replay](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/13d5cb91da402852d658043d304100ccdda7ef10/StoreFlow-replay.zip) · [Read a sample report](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/13d5cb91da402852d658043d304100ccdda7ef10/door-report.pdf)
+[**Watch the 59-second demo**](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/3153e38428e95df1d80ec4ce12e0f13bae915e11/StoreFlow.mp4) · [**See the 59-second retail test**](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/3153e38428e95df1d80ec4ce12e0f13bae915e11/Supermarket.mp4) · [Download the local replay](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/3153e38428e95df1d80ec4ce12e0f13bae915e11/StoreFlow-replay.zip) · [Read a sample report](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/3153e38428e95df1d80ec4ce12e0f13bae915e11/door-report.pdf)
 
-[![Cart-obstructed supermarket entrance. The event log separates two counts from eleven proposed crossings held for review.](docs/images/entrance.png)](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/13d5cb91da402852d658043d304100ccdda7ef10/StoreFlow.mp4)
+[![Cart-obstructed supermarket entrance. The event log separates two counts from eleven proposed crossings held for review.](docs/images/entrance.png)](https://raw.githubusercontent.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/3153e38428e95df1d80ec4ce12e0f13bae915e11/StoreFlow.mp4)
 
-**What changed in v1.2?** Guard checks movement on both sides of the line before accepting a proposed count. At the McChord supermarket entrance, the tracker counted four exits in a clip with no labeled exits. Guard held them all for review. It also missed one previously matched entry. The dashboard keeps every decision and its timestamp.
+## Recovering missed crossings
+
+**Lane assist matched all six passages on the masked 100-second grocery clip that Guard missed. Neither rule produced an extra count there.** All six new counts are estimates from motion above the floor line. Two just met the one-second matching limit. The improvement did not carry over to the original frames before masking or to the following minute. This is an optional recording feature in [v1.3.0 prerelease](https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/releases/tag/v1.3.0).
+
+| Elevated camera | Guard · matches / labels, extra | With lane assist |
+|---|---|---|
+| Busy grocery aisle, masked, development | 0/6, 0 extra | **6/6, 0 extra** |
+| Same 100 s before privacy masking | 5/6, 2 extra | 5/6, 2 extra |
+| Following 60 s before privacy masking | 2/4, 3 extra | 2/4, 3 extra |
+| Quieter grocery aisle, masked, 120 s | 2/2, 0 extra | 2/2, 0 extra |
+| Two housewares lanes in one 65 s clip | 3/6, 3 extra | 3/6, 3 extra |
+| Accelerated overhead grocery aisle, 9.8 s | 0/7, 0 extra | 0/7, 0 extra |
+| Archival supermarket threshold with carts, 10 s | No complete passage visible, 0 extra | No complete passage visible, 0 extra |
+
+The archival shot tests false counts at a door. Both pedestrians on a separate sidewalk line went undetected as crossings. We still need a long, normal-speed elevated entrance recording with verified shoppers pushing carts across the threshold. The two accelerated shots include two such cart users in an **internal aisle**.
+
+[How to set up lane assist](docs/lane.md) · [Results, failure cases and timing](results/lane/README.md) · [Doorway shot](fixtures/forecourt.mp4) · [Source credits](docs/recordings.md)
+
+## What the tracker counts
+
+Guard checks both sides of a line before accepting a count. At the McChord entrance it held four apparent exits while carts blocked the floor. It also cost one previously matched entry. Here are the rerun results with lane assist disabled.
 
 | Recording | Crowd · v1.1 | Guard · v1.2 |
 |---|---|---|
@@ -21,7 +41,7 @@
 
 A match requires the correct direction and confirmation within one second of an AI-assisted visual label. Each row describes a separate test. At the four original doors, F1 rose from 0.538 to 0.800. **The longer supermarket gate got worse on F1** (0.500 to 0.429). Checking each time against the video explains how a late confirmation can create a miss and an extra. Guard is optional and limited to recordings. Use an independent tally before trusting a new view.
 
-Guard missed all six passages in the busier grocery aisle. In the homecare store, the in/out totals happened to agree while only five of ten events matched. The checkout area there had a mean absolute error of 4.57 people across 111 samples and missed both alerts.
+In the homecare store, the in/out totals happened to agree while only five of ten events matched. The checkout area there had a mean absolute error of 4.57 people across 111 samples and missed both alerts.
 
 The elevated grocery CCTV shows hand baskets in two aisles in a commercial shopping complex. The exact store format is unverified. The 62-second supermarket entrance with wheeled carts was filmed near customer height. No single long recording here validates a cart-obstructed supermarket door from above. Only aggregate measurements are published for evaluation-only CCTV.
 
@@ -50,10 +70,11 @@ make model
 make analyze INPUT=web/sample/door.mp4 CONFIG=configs/door.json
 make crowd-model
 make guard INPUT=web/sample/carts.mp4 CONFIG=configs/carts.json
+make analyze INPUT=fixtures/forecourt.mp4 CONFIG=configs/forecourt.json
 make api
 ```
 
-Run `make evaluate-guard` for the paired comparison on 15 public recordings. [Reuse the measured detections](docs/guard.md#reproduce) to skip model inference. Run `make evaluate-crowd` to reproduce five profiles across 13 clips, or `make evaluate` for the original single-setting test. The optional crowd model is a separate 101 MB download. On the 200-frame group clip an AMD EPYC 9V45 runner achieved 3.07 FPS for decode and detection with Crowd versus 29.44 FPS with Tiny. These timings exclude tracking, exports and display.
+Run `make evaluate-lane` for the paired Guard comparison on 15 public recordings and the extra gates, including a sixteenth recording at an elevated supermarket entrance. [Reuse the measured detections](docs/lane.md#reproduce) to skip model inference. Run `make evaluate-crowd` to reproduce five profiles across 13 clips, or `make evaluate` for the original single-setting test. The optional crowd model is a separate 101 MB download. On the 200-frame group clip an AMD EPYC 9V45 runner achieved 3.07 FPS for decode and detection with Crowd versus 29.44 FPS with Tiny. These timings exclude tracking, exports and display.
 
 The local app adds **Analyze** for authorized MP4s. Draw the line and queue zone on your camera view, flip the entry direction and save the settings. Review the annotated MP4, event CSV, per-frame counts, JSON summary and HTML report in `outputs/<run>/`. Replaying never changes stored counts.
 
