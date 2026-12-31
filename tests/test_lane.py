@@ -177,3 +177,43 @@ def test_noninteger_sampling_preserves_continuity(fps):
         motion.add(round(i / fps, 6), im)
     assert len(motion.segments) == 1
     assert len(motion.segments[0]) == 15
+
+
+def test_real_elevated_entrance_end_to_end(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from storeflow import detector, pipeline
+
+    if not detector.DETAIL.exists():
+        pytest.skip("Run make crowd-model to include the real entrance recording")
+    monkeypatch.setattr(pipeline, "OUT", tmp_path)
+    save = pipeline.save
+    monkeypatch.setattr(pipeline, "save", lambda run: save(run, tmp_path / "test.db"))
+    config = Config(**read("configs/forecourt.json"))
+    run = pipeline.analyze(Path("fixtures/forecourt.mp4"), config)
+    folder = tmp_path / run["id"]
+    assert read(folder / "status.json")["status"] == "complete"
+    published = read("results/lane/forecourt-lane.json")
+    summary = read(folder / "summary.json")
+    for field in (
+        "model_sha256",
+        "entries",
+        "exits",
+        "held",
+        "lane_reviews",
+        "lane_estimates",
+        "frames",
+    ):
+        assert summary[field] == published["summary"][field]
+    assert summary["lane_estimates"] == summary["entries"] == summary["exits"] == 0
+    assert any(frame["tracks"] for frame in run["frames"])
+    assert read(folder / "replay.json")["events"] == run["events"]
+    assert (
+        "Lane motion supplied 0 estimated crossings"
+        in (folder / "report.html").read_text()
+    )
+    with (folder / "events.csv").open() as f:
+        assert all(row["kind"] not in ("entry", "exit") for row in csv.DictReader(f))
+    with (folder / "counts.csv").open() as f:
+        assert len(list(csv.DictReader(f))) == 60
+    assert sum(1 for _ in pipeline.frames(folder / "annotated.mp4")) == 60

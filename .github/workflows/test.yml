@@ -18,7 +18,7 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: make setup
-      - name: Include YOLOX-Tiny upload, restart and diagnostic integration tests
+      - name: Include real upload, restart, tracking and elevated entrance tests
         if: github.event_name == 'workflow_dispatch'
-        run: make model
+        run: make model crowd-model
       - run: make test
