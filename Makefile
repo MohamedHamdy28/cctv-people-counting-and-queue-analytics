@@ -70,3 +70,10 @@ evaluate-crowd:
 .PHONY: steady
 steady:
 	$(PY) -m storeflow.pipeline "$$INPUT" --config "$$CONFIG" --steady
+
+.PHONY: guard evaluate-guard
+guard:
+	$(PY) -m storeflow.pipeline "$$INPUT" --config "$$CONFIG" --guard
+
+evaluate-guard:
+	$(PY) -m storeflow.guard_benchmark

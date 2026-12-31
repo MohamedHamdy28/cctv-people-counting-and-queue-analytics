@@ -60,6 +60,8 @@ This updates the report, summary and database, leaving event totals intact. A se
 | `make evaluate` | Run pixel inference on six supplied clips, regenerate paired measurements, replay and charts. Several minutes on CPU. `.venv/bin/python -m storeflow.evaluate` can reuse a local detection cache keyed by video and model digests, scale and low threshold. |
 | `make diagnose` | Reproduce the market passage diagnosis with the clean clip and supplied reference. [Custom diagnosis](diagnosis.md) |
 | `make live-demo` / `make failure-demo` / `make stuck-demo` | Run independent loopback publishers, interrupt one, or suspend the source socket. Use `make api` in a second terminal to monitor. [Details](live.md) |
+| `make guard INPUT=web/sample/entrance.mp4 CONFIG=configs/entrance.json` | Apply YOLOX-M and motion tracking with recorded crossing verification. Run `make crowd-model` first. Review events are excluded from the totals. |
+| `make evaluate-guard` | Compare Crowd and Guard on 15 public recordings. Reuse matching detector caches or run the detector on any missing inputs. See the [reproduction guide](guard.md). |
 | `make portfolio` | Build five silent MP4s, two PDFs and a diagnostic still under ignored release/. A media selection and four 1300 × 1000 gallery cards go to a sibling StoreFlow-media directory. Set STOREFLOW_HANDOFF to choose the separate destination. |
 | `make stop` / `make clean` | Signal only this working tree’s servers and monitor to stop. Clean also clears the sample detection caches. Private evidence and weights are retained. |
 
