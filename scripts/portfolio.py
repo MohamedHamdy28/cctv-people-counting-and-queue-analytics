@@ -18,6 +18,7 @@ import cv2
 ROOT = Path("web/sample")
 CROWD = Path("results/crowd")
 GUARD = Path("results/guard")
+LANE = Path("results/lane")
 DEST = Path("release")
 PRIVATE = Path(os.getenv("STOREFLOW_HANDOFF", "../StoreFlow-media"))
 NAVY = "#081F27"
@@ -75,6 +76,27 @@ NOTICE = "The appearance of U.S. Department of War (DoW) visual information does
 
 
 def credit(draw, source):
+    if source == "forecourt":
+        txt(
+            draw,
+            48,
+            694,
+            "Miracles From Agriculture   /   USDA   ·   1960   ·   Prelinger Archives",
+            17,
+            PALE,
+            False,
+        )
+        txt(
+            draw,
+            1232,
+            694,
+            "Public domain    /    Masked excerpt",
+            17,
+            PALE,
+            True,
+            "rm",
+        )
+        return
     if source == "aisles":
         txt(
             draw,
@@ -173,7 +195,16 @@ def frame(chapter, headline, source=BOTH):
     d.polygon([(60, 40), (63, 36), (69, 42), (66, 46)], fill=WHITE)
     txt(d, 97, 40, "StoreFlow", 27)
     txt(d, 260, 41, chapter.upper(), 18, MINT)
-    txt(d, 1232, 41, "MASKED RECORDINGS", 17, PALE, True, "rm")
+    txt(
+        d,
+        1232,
+        41,
+        "BENCHMARK" if source == "aisles" else "MASKED RECORDINGS",
+        17,
+        PALE,
+        True,
+        "rm",
+    )
     credit(d, source)
     d.line((48, 75, 1232, 75), LINE, 2)
     txt(d, 48, 118, headline, 41, maxw=1184)
@@ -397,6 +428,10 @@ class Story:
             self.clips[name] = Clip(
                 name, run, ROOT if name == "carts" else Path("fixtures")
             )
+        self.runs["forecourt"] = json.loads((LANE / "forecourt-lane.json").read_text())
+        self.clips["forecourt"] = Clip(
+            "forecourt", self.runs["forecourt"], Path("fixtures")
+        )
         self.false_exit = next(
             e
             for e in self.scores["entrance"]["crowd"]["errors"]["unmatched"]
@@ -482,7 +517,7 @@ class Story:
             if key == "baseline"
             else key
         )
-        gate = clip in ("entrance", "carts", "high")
+        gate = clip in ("entrance", "carts", "high", "forecourt")
         frame = self.clips[clip].get(i)
         im = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
         cfg = data["config"]
@@ -1174,8 +1209,10 @@ class Story:
 def overview_frame(story, i):
     if i < 70:
         return story.dual(i / 10)
+    if i < 130:
+        return story.single("door", 17.5 + (i - 70) / 10)
     if i < 190:
-        return story.single("door", 16.1 + (i - 70) / 10)
+        return grocery_results()
     if i < 300:
         return story.single("queue", 16.9 + (i - 190) / 10)
     if i < 430:
@@ -1193,72 +1230,142 @@ def overview_frame(story, i):
 
 
 def overview(story):
+    card = grocery_results()
     for i in range(530):
-        yield overview_frame(story, i)
+        yield card if 130 <= i < 190 else overview_frame(story, i)
     end = story.end()
     for _ in range(60):
         yield end
 
 
-def grocery_results():
-    metrics = json.loads((GUARD / "local.json").read_text())
+def entrance_test(story, t):
+    pic, row = story.view("forecourt", t)
     im, d = frame(
-        "06    /    Elevated grocery CCTV", "How many aisle passages matched?", "aisles"
+        "06    /    Elevated supermarket entrance    ·    1960",
+        "Carts move past the door. Did anyone cross?",
+        "forecourt",
     )
-    txt(
-        d,
-        48,
-        176,
-        "A separate check on two fixed cameras   ·   Hand baskets   ·   4 frames per second",
-        23,
-        PALE,
-    )
-    for i, (key, name) in enumerate(
-        [("grocery", "Quieter aisle"), ("busy", "Busier aisle")]
-    ):
-        x = 48 + 600 * i
-        panel(d, x, 218, 584, 337)
-        result = metrics[key]
-        txt(d, x + 28, 266, name, 30)
-        txt(
-            d,
-            x + 556,
-            266,
-            f"{result['guard']['samples']} seconds",
-            23,
-            PALE,
-            True,
-            "rm",
-        )
-        d.line((x + 28, 309, x + 556, 309), LINE, 2)
-        for j, title in enumerate(["Rule", "Matched", "Extra", "Held"]):
-            txt(d, x + [28, 188, 354, 462][j], 350, title, 21, PALE)
-        for k, profile in enumerate(("crowd", "guard")):
-            r = result[profile]
-            color = MINT if k else WHITE
-            for j, value in enumerate(
-                [
-                    profile.title(),
-                    f"{r['tp']} of {reference_count(r)}",
-                    str(unmatched(r)),
-                    str(r["held"]),
-                ]
-            ):
-                txt(d, x + [28, 188, 354, 462][j], 415 + 70 * k, value, 29, color, True)
+    paste(im, pic, 48, 161, 736, 414)
+    story.stamp(d, 62, 175, row["t"])
+    panel(d, 805, 161, 427, 414)
+    run = story.runs["forecourt"]
+    checks = json.loads((LANE / "public.json").read_text())
+    assert not reference_count(run["metrics"]) and unmatched(run["metrics"]) == 0
+    txt(d, 836, 204, "DOORWAY    /    10 S ARCHIVE", 20, PALE)
+    txt(d, 836, 286, str(row["entries"] + row["exits"]), 76, MINT)
+    txt(d, 902, 292, "counts so far", 28)
+    d.line((836, 348, 1200, 348), LINE, 2)
+    txt(d, 836, 390, "Complete crossings visible", 23, PALE)
+    txt(d, 1198, 390, "0", 27, WHITE, True, "rm")
+    txt(d, 836, 451, "Extra counts", 23, PALE)
+    txt(d, 1198, 451, "0", 27, WHITE, True, "rm")
+    txt(d, 836, 520, "Recall cannot be measured", 23, GOLD)
+    sidewalk = checks["pavement"]["guard"]
     caption(
         d,
-        "These aisle cameras do not test carts at a supermarket door.",
-        "AI-assisted labels. Counts match by direction within one second. Held events need visual review.",
+        "A shopper is already at the door when the shot starts.",
+        f"On a separate line along the sidewalk, Guard missed {sidewalk['missed']} of {reference_count(sidewalk)} people behind a car.",
     )
+    return im
+
+
+def grocery_results(transfer=False):
+    scores = json.loads((LANE / "local.json").read_text())
+    im, d = frame(
+        "Camera check    /    Elevated grocery CCTV",
+        "What happened on the next minute?"
+        if transfer
+        else "Can motion recover missed aisle crossings?",
+        "aisles",
+    )
+    if transfer:
+        txt(
+            d,
+            48,
+            176,
+            "Same camera   /   Before privacy masking   /   4 frames per second",
+            23,
+            PALE,
+        )
+        groups = [("original", "Same 100 seconds"), ("next", "Next 60 seconds")]
+    else:
+        txt(
+            d,
+            48,
+            176,
+            "100-second development clip   /   Privacy masks applied   /   6 estimated crossings",
+            23,
+            PALE,
+        )
+        groups = [("busy", "Guard"), ("busy", "Guard + lane assist")]
+    for i, (key, label) in enumerate(groups):
+        x = 48 + 600 * i
+        panel(d, x, 218, 584, 338)
+        txt(d, x + 30, 266, label, 31)
+        d.line((x + 30, 306, x + 554, 306), LINE, 2)
+        if transfer:
+            for j, title in enumerate(("Method", "Matched", "Extra")):
+                txt(d, x + [30, 292, 464][j], 350, title, 21, PALE)
+            for k, profile in enumerate(("guard", "lane")):
+                r = scores[key][profile]
+                for j, value in enumerate(
+                    (
+                        "Guard" if not k else "With assist",
+                        f"{r['tp']} of {reference_count(r)}",
+                        str(unmatched(r)),
+                    )
+                ):
+                    txt(
+                        d,
+                        x + [30, 292, 464][j],
+                        414 + 69 * k,
+                        value,
+                        28,
+                        GOLD if j == 2 else WHITE,
+                    )
+        else:
+            r = scores[key]["lane" if i else "guard"]
+            color = MINT if i else WHITE
+            txt(d, x + 30, 389, f"{r['tp']} / {reference_count(r)}", 76, color)
+            txt(d, x + 229, 399, "matched", 29, color)
+            for j in range(reference_count(r)):
+                a = x + 30 + 89 * j
+                d.rounded_rectangle(
+                    (a, 452, a + 79, 464), radius=5, fill=MINT if j < r["tp"] else LINE
+                )
+            txt(
+                d,
+                x + 30,
+                509,
+                f"{r['missed']} missed     /     {unmatched(r)} extra",
+                24,
+                PALE,
+            )
+    if transfer:
+        caption(
+            d,
+            "The improvement did not carry over to these frames.",
+            "AI-assisted labels within 1 s. One shopper paused at the line, making the crossing time uncertain.",
+        )
+    else:
+        assert scores["busy"]["lane"]["lane_estimates"] == 6
+        caption(
+            d,
+            "All six are motion estimates. Two matched at the 1 s limit.",
+            "AI-assisted labels. Without the moving masks, both methods matched 5 of 6 with 2 extras.",
+        )
     return im
 
 
 def retail_frames(story):
     for i in range(370):
         yield story.supermarket(i)
-    end = grocery_results()
-    for _ in range(70):
-        yield end
+    for i in range(80):
+        yield entrance_test(story, i / 10)
+    for transfer in (False, True):
+        end = grocery_results(transfer)
+        for _ in range(70):
+            yield end
 
 
 def render_retail(story):

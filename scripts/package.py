@@ -56,7 +56,7 @@ ASSETS = [
 
 def documentation(bundle, name):
     # Resolve source-tree links in the smaller standalone archives.
-    root = "https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/blob/v1.2.0/"
+    root = "https://github.com/MohamedHamdy28/cctv-people-counting-and-queue-analytics/blob/v1.3.0/"
 
     def link(match):
         path = match.group(1)
@@ -118,7 +118,7 @@ def package(boxes=False):
                 for model in MODELS:
                     path = check(camera, model, Path("outputs"))
                     z.write(path, "detections/" + path.name)
-            for camera in ("carts", "high"):
+            for camera in ("carts", "high", "forecourt"):
                 path = check(camera, MODELS[1], Path("outputs"))
                 z.write(path, "detections/" + path.name)
         for key in ("README.md", "timing.md"):
@@ -137,9 +137,34 @@ def package(boxes=False):
         for camera in (*DEV, *TEMPORAL, *TEST, *STORES, *HOLDOUT, "carts", "high"):
             for profile in ("crowd", "guard"):
                 z.write(f"results/guard/{camera}-{profile}.json")
-        for camera in ("carts", "high"):
+        for camera in (
+            "carts",
+            "high",
+            "forecourt",
+            "pavement",
+            "high-left",
+            "high-right",
+        ):
             z.write(f"fixtures/{camera}.json")
             z.write(f"configs/{camera}.json")
+        documentation(z, "results/lane/README.md")
+        documentation(z, "docs/lane.md")
+        for item in (
+            "public",
+            "local",
+            "forecourt-guard",
+            "forecourt-lane",
+            "pavement-guard",
+            "high-left-guard",
+            "high-left-lane",
+            "high-right-guard",
+            "high-right-lane",
+            "live-failure",
+            "live-single",
+            "live-stuck",
+            "live-isolated",
+        ):
+            z.write(f"results/lane/{item}.json")
         documentation(z, "results/crowd/README.md")
         for key in (
             "profiles.json",
