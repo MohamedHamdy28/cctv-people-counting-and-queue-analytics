@@ -35,7 +35,7 @@ def check(name, model, root=None):
     media = obj["artifact"]
     assert set(media) == {"w", "h", "duration", "fps", "rows"}
     rows = media["rows"]
-    fps = {"carts": 6, "high": 5}.get(name, 10)
+    fps = {"carts": 6, "high": 5, "forecourt": 6}.get(name, 10)
     assert (media["w"], media["h"], media["fps"], media["duration"]) == (
         960,
         540,
