@@ -1,0 +1,41 @@
+name: Preserve measured boxes for the recording release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'MohamedHamdy28/cctv-people-counting-and-queue-analytics'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        include:
+          - run: '52973237992'
+            group: original
+          - run: '52973616681'
+            group: supermarket
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve only the two fixed public fixture runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ matrix.run }}
+        run: |
+          set -euo pipefail
+          gh run watch "$JOB" --exit-status --interval 8
+          gh run download "$JOB" --dir boxes --pattern 'detections-*'
+      - name: Verify public inputs and keep numeric evidence on a separate tag
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          python scripts/verify_boxes.py "$GROUP"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tree=$(for path in boxes/detections-*/v11-*.json; do
+            printf '100644 blob %s\t%s\n' "$(git hash-object -w "$path")" "$(basename "$path")"
+          done | git mktree)
+          sha=$(git commit-tree "$tree" -m "Preserve both detectors on the public $GROUP recordings")
+          git push origin "$sha:refs/tags/storeflow-boxes-1-$GROUP"
