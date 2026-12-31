@@ -77,3 +77,7 @@ guard:
 
 evaluate-guard:
 	$(PY) -m storeflow.guard_benchmark
+
+.PHONY: evaluate-lane
+evaluate-lane: evaluate-guard
+	$(PY) -m storeflow.lane_benchmark
